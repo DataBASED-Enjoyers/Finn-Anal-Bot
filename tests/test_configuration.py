@@ -108,7 +108,8 @@ class ConfigurationTests(unittest.TestCase):
         (destination / ".env").write_text("KEEP_ENV=fixture-local-secret")
         (destination / "config.yaml").write_text("keep: local settings")
         with zipfile.ZipFile(target) as archive:
-            self.assertIn("README.md", archive.namelist())
+            self.assertNotIn("README.md", archive.namelist())
+            self.assertNotIn("MANIFEST.json", archive.namelist())
             self.assertNotIn(".env", archive.namelist())
             self.assertNotIn("config.yaml", archive.namelist())
             self.assertFalse(any(name.startswith("FinMAS") for name in archive.namelist()))

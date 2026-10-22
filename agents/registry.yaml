@@ -1,0 +1,59 @@
+version: 1
+execution:
+  max_tasks: 6
+  max_parallel: 4
+  max_worker_calls: 4
+
+# Instances are created by delegate_research. These are templates, not a team
+# that runs on every question. All instances use the selected model profile.
+roles:
+  quotes:
+    title: Котировки и макроданные
+    description: Official exchange/CBR records, instrument identity, dates, prices and returns.
+    prompt: quotes.md
+    tools: [market_data, cbr_data, calculate]
+  news:
+    title: Новости и события
+    description: Dated announcements for one entity and a bounded publication window.
+    prompt: news.md
+    tools: [search, read]
+  reports:
+    title: Отчётность компаний
+    description: Company filings, financial statements, ownership documents and metric definitions.
+    prompt: reports.md
+    tools: [search, read, calculate]
+  calculator:
+    title: Финансовые расчёты
+    description: Reproducible arithmetic using supplied or dependency-provided inputs; no new search.
+    prompt: calculator.md
+    tools: [calculate]
+  fundamental:
+    title: Фундаментальный анализ
+    description: Compare business results and financial risks using collected company evidence.
+    prompt: fundamental.md
+    tools: [read, calculate]
+    requires_dependencies: true
+  market:
+    title: Анализ движения рынка
+    description: Relate verified price changes to a dated event timeline without asserting unproven causality.
+    prompt: market.md
+    tools: [read, calculate]
+    requires_dependencies: true
+  writer:
+    title: Составление отчёта
+    description: Turn several completed handoffs into a coherent sourced draft; never invent missing research.
+    prompt: writer.md
+    tools: [read]
+    requires_dependencies: true
+  verification:
+    title: Проверка фактов
+    description: Explicit dependent check of an owned fact, its evidence, units, dates or arithmetic.
+    prompt: verification.md
+    tools: [read, calculate]
+    requires_dependencies: true
+
+# Old identifiers remain readable and callable; historical runs are untouched.
+aliases:
+  numbers: quotes
+  events: news
+  documents: reports

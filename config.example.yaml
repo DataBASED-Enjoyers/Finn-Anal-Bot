@@ -39,17 +39,18 @@ network:
   use_env_proxy: true
   proxy_url: "${FINMAS_PROXY_URL:-}"
 
-# Applied to the entire episode, including all MAS roles. Old local configs
-# work without these sections: the same defaults are used by the runtime.
+# Applied to the entire episode, including all MAS roles. v0.6 defaults allow
+# two workers to search, read, summarize, followed by review and final writing.
+# Existing config.yaml is preserved, including an explicitly configured 6-call cap.
 runtime:
   limits:
-    model_calls: 6
-    model_http_attempts: 8
-    tool_calls: 12
-    search_calls: 4
-    read_calls: 6
-    tool_http_attempts: 16
-    output_tokens: 8000
+    model_calls: 10
+    model_http_attempts: 12
+    tool_calls: 18
+    search_calls: 6
+    read_calls: 8
+    tool_http_attempts: 24
+    output_tokens: 12000
     episode_seconds: 240
     tool_text_chars: 7000
 

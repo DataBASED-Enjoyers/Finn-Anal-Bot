@@ -1,6 +1,8 @@
 """Run journal, shared budgets and provider client. No orchestration framework."""
 from __future__ import annotations
 from dataclasses import asdict, dataclass, fields
+from concurrent.futures import Future
+from copy import deepcopy
 from datetime import datetime, timezone
 import json
 import hashlib
@@ -56,13 +58,13 @@ class BudgetExceeded(RuntimeError):
 
 @dataclass(frozen=True)
 class Limits:
-    model_calls: int = 6
-    model_http_attempts: int = 8
-    tool_calls: int = 12
-    search_calls: int = 4
-    read_calls: int = 6
-    tool_http_attempts: int = 16
-    output_tokens: int = 8000
+    model_calls: int = 10
+    model_http_attempts: int = 12
+    tool_calls: int = 18
+    search_calls: int = 6
+    read_calls: int = 8
+    tool_http_attempts: int = 24
+    output_tokens: int = 12000
     episode_seconds: float = 240
     tool_text_chars: int = 7000
 
@@ -194,6 +196,9 @@ class Client:
         self.web_unknown_attempts = 0
         self.truncated_actors = set()
         self.final_finish_reasons = {}
+        self.request_cache = {}
+        self.request_inflight = {}
+        self.request_reuse = {}
         self.pricing = {**DEFAULT_PRICING, **settings.pricing}
         for key in DEFAULT_PRICING:
             value = self.pricing[key]
@@ -201,6 +206,40 @@ class Client:
                 raise ConfigError("pricing." + key + " must be a nonnegative number")
 
     def request(self, url, payload=None, key=None, kind="public", actor="tools", retry=True):
+        # Only successful evidence requests are reused, within this one run.
+        # Model completions are never cached or replayed here.
+        if kind == "model":
+            return self._request(url, payload, key, kind, actor, retry)
+        fingerprint = hashlib.sha256(json.dumps([kind, url, payload, key], sort_keys=True).encode()).hexdigest()
+        with self.lock:
+            cached = fingerprint in self.request_cache
+            flight = self.request_inflight.get(fingerprint)
+            owner = not cached and flight is None
+            if owner:
+                flight = Future()
+                self.request_inflight[fingerprint] = flight
+            elif cached:
+                result = deepcopy(self.request_cache[fingerprint])
+            if not owner:
+                self.request_reuse[kind] = self.request_reuse.get(kind, 0) + 1
+        if not owner:
+            self.journal.event("http_reused", actor=actor, api_kind=kind, url=url,
+                               reuse="completed" if cached else "in_flight")
+            return result if cached else deepcopy(flight.result(timeout=self.budget.remaining_seconds()))
+        try:
+            result = self._request(url, payload, key, kind, actor, retry)
+            with self.lock:
+                self.request_cache[fingerprint] = deepcopy(result)
+            flight.set_result(result)
+            return result
+        except BaseException as error:
+            flight.set_exception(error)
+            raise
+        finally:
+            with self.lock:
+                self.request_inflight.pop(fingerprint, None)
+
+    def _request(self, url, payload=None, key=None, kind="public", actor="tools", retry=True):
         attempts = 2 if retry else 1
         for attempt in range(1, attempts + 1):
             counter = "model_http_attempts" if kind == "model" else "tool_http_attempts"
@@ -327,6 +366,7 @@ class Client:
     def metrics(self):
         with self.lock:
             attempts, web_success = list(self.model_attempts), dict(self.web_success)
+            request_reuse = dict(self.request_reuse)
         totals = {name: 0 for name in ("prompt_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens", "completion_tokens")}
         complete = 0
         valid_hits, valid_misses, cache_accounted = 0, 0, 0
@@ -366,6 +406,7 @@ class Client:
                     cost_usd=known_model_cost + tool_cost if all_known else None,
                     known_cost_usd=known_model_cost + tool_cost, known_model_cost_usd=known_model_cost,
                     search_fetch_cost_usd=tool_cost, successful_web_requests=web_success,
+                    evidence_http_reuse=request_reuse,
                     web_requests_with_unknown_billing=self.web_unknown_attempts,
                     known_cost_without_model_cache_usd=no_cache_cost + tool_cost,
                     known_model_cache_savings_usd=no_cache_cost - known_model_cost,

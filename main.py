@@ -16,11 +16,13 @@ def main():
     parser.add_argument("--model", help="Profile from models in YAML")
     parser.add_argument("--runs", type=Path, default=ROOT / "runs")
     commands = parser.add_subparsers(dest="command")
+    clean = commands.add_parser("clean", help="Remove generated docs/examples; preserve prompts, data, keys and runs")
+    clean.add_argument("--apply", action="store_true", help="Back up outside the project, then remove; default: preview only")
     ui = commands.add_parser("ui", help="Local interface; also the default command")
     ui.add_argument("--port", type=int, default=8000)
     ask = commands.add_parser("ask", help="Answer one financial question")
     ask.add_argument("question")
-    ask.add_argument("--mode", choices=["workflow", "single", "mas"], default="mas")
+    ask.add_argument("--mode", choices=["workflow", "single", "mas", "coordinated"], default="coordinated")
     ask.add_argument("--as-of", help="ISO datetime with timezone; default now")
     ask.add_argument("--language", choices=["ru", "en"], default="ru")
     ask.add_argument("--corpus", type=Path)
@@ -36,14 +38,19 @@ def main():
             retrieval = command.add_mutually_exclusive_group(required=True)
             retrieval.add_argument("--corpus", type=Path, help="Frozen evidence from prepare")
             retrieval.add_argument("--live", action="store_true", help="Exploratory live comparison")
-            command.add_argument("--modes", nargs="+", default=["workflow", "single", "mas"])
+            command.add_argument("--modes", nargs="+", default=["workflow", "single", "coordinated"])
             command.add_argument("--repeats", type=int, default=2)
             command.add_argument("--seed", type=int, default=42)
             command.add_argument("--ablation", choices=["no-events", "no-messages"])
     evaluate = commands.add_parser("eval", help="Blind quality judge, separately billed; keeps existing grades")
     evaluate.add_argument("batch", type=Path, help="Batch folder or batch.json")
+    evaluate.add_argument("--force", action="store_true", help="Paid re-evaluation; preserves previous grades and their costs")
     args = parser.parse_args()
     try:
+        if args.command == "clean":
+            from finmas.maintenance import clean_project, print_cleanup
+            print_cleanup(clean_project(ROOT, args.apply, args.runs))
+            return
         settings = load_settings(args.config, args.env_file, args.model)
         if args.command in {None, "ui"}:
             from finmas.server import serve
@@ -60,7 +67,7 @@ def main():
             print(run_benchmark(settings, args.dataset, args.ids, args.modes, args.repeats, args.runs,
                                 args.corpus, args.seed, args.ablation))
         elif args.command == "eval":
-            print(evaluate_batch(settings, args.batch, args.runs))
+            print(evaluate_batch(settings, args.batch, args.runs, force=args.force))
     except (ConfigError, ValueError, OSError) as error:
         parser.error(str(error))
 

@@ -29,6 +29,7 @@ class RuntimeTests(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.observed, self.fail_model = [], False
         self.early_ready = self.truncate_research = self.truncate_final = False
+        self.model_script = None
         owner = self
 
         class API(BaseHTTPRequestHandler):
@@ -44,7 +45,9 @@ class RuntimeTests(unittest.TestCase):
                         status, response = 500, {"error": "fixture-provider-failure"}
                     else:
                         system = data["messages"][0]["content"]
-                        if "blind evaluator" in system:
+                        if owner.model_script is not None:
+                            message = owner.model_script(data)
+                        elif "blind evaluator" in system:
                             content = json.dumps({"task_correct": True, "facts_score": 4, "citations_score": 4,
                                 "numeric_values": {"revenue_billion_rub": 4642.034}, "critical_errors": [], "reason": "protocol fixture"})
                             message = {"role": "assistant", "content": content}
@@ -80,7 +83,12 @@ class RuntimeTests(unittest.TestCase):
             "base_url": base, "model": "fixture-model", "api_key": "${FINMAS_TEST_KEY}",
             "timeout_seconds": 3, "params": {"thinking": {"type": "disabled"}, "max_tokens": 4096}}},
             "web": {"base_url": base, "api_key": "${FINMAS_WEB_TEST_KEY}"},
-            "network": {"use_env_proxy": False}}
+            "network": {"use_env_proxy": False},
+            # Preserve the original six-call stress protocol independently of
+            # the interactive defaults. Flexible-pool tests select their own cap.
+            "runtime": {"limits": {"model_calls": 6, "model_http_attempts": 8,
+                "tool_calls": 12, "search_calls": 4, "read_calls": 6,
+                "tool_http_attempts": 16, "output_tokens": 8000}}}
         self.config_path = self.root / "config.yaml"
         self.config_path.write_text(yaml.safe_dump(config))
         (self.root / ".env").write_text("FINMAS_TEST_KEY=fixture-private-model-key\nFINMAS_WEB_TEST_KEY=fixture-private-web-key\n")
@@ -164,6 +172,89 @@ class RuntimeTests(unittest.TestCase):
         query = policy.query("x" * 110 + " before:2024-12-31")
         self.assertLessEqual(len(query), 128)
         self.assertTrue(query.endswith("before:2024-12-31"))
+
+    def test_fetched_short_page_replaces_long_search_text_without_downgrade(self):
+        tools = self.make_tools()
+        sid = tools.register("https://example.org/source#1", "Search title", "long snippet " * 80,
+                             retrieval_level="search_summary")
+        same = tools.register("https://example.org/source", "Fetched title", "Actual short page",
+                              retrieval_level="full_page")
+        self.assertEqual(sid, same)
+        self.assertEqual(tools.sources[sid]["text"], "Actual short page")
+        tools.register("https://example.org/source#2", "Another result", "new long snippet " * 100,
+                       retrieval_level="search_summary")
+        self.assertEqual(tools.sources[sid]["text"], "Actual short page")
+        self.assertEqual(tools.sources[sid]["retrieval_level"], "full_page")
+        self.assertNotIn("search_summary", tools.evidence()[0])
+
+    def test_cbr_table_window_beyond_cutoff_does_not_use_ancient_index_date(self):
+        policy = TimePolicy("2025-04-25T23:59:59+03:00")
+        source = {"url": "https://cbr.ru/eng/hd_base/KeyRate/?UniDbQuery.From=01.01.2022&UniDbQuery.To=17.06.2025#1",
+                  "date": "2021-12-31T16:00:00Z", "text": "25.04.2024 | 16.00"}
+        self.assertEqual(policy.assess(source)["temporal_status"], "after_cutoff")
+
+    def test_visible_publication_overrides_bad_index_date_but_not_forecast(self):
+        policy = TimePolicy("2025-04-25T23:59:59+03:00")
+        bad = {"url": "https://example.org/2010/432100.html", "date": "2010-09-12",
+               "title": "Unrelated old headline - 25 июля 2025, 13:33 • Новости дня", "text": "A later event"}
+        self.assertEqual(policy.assess(bad)["temporal_status"], "after_cutoff")
+        forecast = {"url": "https://example.org/plan", "date": "2025-04-25",
+                    "text": "Следующее заседание запланировано на 6 июня 2025 года."}
+        self.assertEqual(policy.assess(forecast)["temporal_status"], "within_cutoff")
+
+    def test_future_cbr_decision_url_overrides_old_provider_date(self):
+        policy = TimePolicy("2025-04-25T23:59:59+03:00")
+        source = {"url": "https://cbr.ru/rbr/dir_decisions/rsd_2025-06-06_20_01", "date": "2025-04-01"}
+        self.assertEqual(policy.assess(source)["temporal_status"], "after_cutoff")
+        self.assertEqual(policy.assess(source)["date_basis"], "cbr_decision_url")
+
+    def test_read_quarantines_future_page_discovered_after_search(self):
+        from unittest.mock import patch
+        tools = self.make_tools(as_of="2025-04-25T23:59:59+03:00")
+        sid = tools.register("https://example.org/news", "Search result", "An old search snippet " * 50,
+                             date="2025-04-25", retrieval_level="search_summary")
+        with patch.object(tools.client, "request", return_value={"title": "Publication", "content": "Опубликовано 26.04.2025, 10:00\nNew facts"}):
+            result = tools.execute("read", {"source": sid})
+        self.assertIn("after_cutoff", result["message"])
+        self.assertEqual(tools.evidence(), [])
+        self.assertEqual(tools.evidence(include_excluded=True)[0]["temporal_status"], "after_cutoff")
+        self.assertEqual(validate_citations("[" + sid + "]", tools.evidence(True))["future_source_ids"], [sid])
+
+    def test_frozen_fragment_url_can_be_read_by_canonical_source_id(self):
+        corpus = self.root / "fragment-corpus.json"
+        corpus.write_text(json.dumps({"schema": 1, "documents": [{"url": "https://example.org/x5#1", "title": "X5", "text": "X5 revenue"}]}))
+        tools = self.make_tools(corpus)
+        result = tools.execute("search", {"query": "X5"})
+        sid = result["results"][0]["id"]
+        self.assertEqual(tools.execute("read", {"source": sid})["text"], "X5 revenue")
+
+    def test_judge_gets_all_citations_and_force_keeps_grades_and_total_cost(self):
+        corpus = self.root / "review-corpus.json"
+        corpus.write_text(json.dumps({"schema": 1, "task_ids": ["RF05"], "documents": [
+            {"url": "https://example.org/x5", "title": "X5 revenue", "text": "X5 revenue 4642.034"}]}))
+        with contextlib.redirect_stdout(io.StringIO()):
+            batch = run_benchmark(self.settings, "rf12", ["RF05"], ["workflow"], 1, self.runs, corpus)
+        item = json.loads((batch / "batch.json").read_text())["results"][0]
+        run_dir = self.runs / item["run_id"]
+        sources = [{"id": "S" + str(i), "url": "https://example.org/doc/" + str(i), "title": "Evidence", "text": "X5 evidence " + str(i)} for i in range(1, 21)]
+        (run_dir / "sources.json").write_text(json.dumps(sources))
+        run = json.loads((run_dir / "run.json").read_text())
+        run["validation"]["cited_source_ids"] = [s["id"] for s in sources]
+        (run_dir / "run.json").write_text(json.dumps(run))
+        (run_dir / "draft.md").write_text("All evidence: " + " ".join("[" + s["id"] + "]" for s in sources))
+        with contextlib.redirect_stdout(io.StringIO()):
+            evaluate_batch(self.settings, batch, self.runs)
+        old = (run_dir / "grade.json").read_bytes()
+        grade = json.loads(old)
+        self.assertEqual(len(grade["cited_source_ids_supplied"]), 20)
+        self.assertEqual(grade["rubric_version"], "whole_answer_v2")
+        with contextlib.redirect_stdout(io.StringIO()):
+            evaluate_batch(self.settings, batch, self.runs, force=True)
+        archived = list((run_dir / "grade_history").glob("*.json"))
+        self.assertEqual(len(archived), 1)
+        self.assertEqual(archived[0].read_bytes(), old)
+        summary = json.loads((batch / "summary.json").read_text())
+        self.assertAlmostEqual(summary["rows"][0]["known_total_judge_cost_usd"], 2 * grade["cost_usd"])
 
     def test_three_architectures_http_tool_roundtrip_redaction(self):
         for mode in ["workflow", "single", "mas"]:

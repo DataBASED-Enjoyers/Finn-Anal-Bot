@@ -11,7 +11,7 @@ import math
 from pathlib import Path
 import re
 import threading
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode, urlsplit, urldefrag
 import xml.etree.ElementTree as ET
 
 from .core import BudgetExceeded, ProviderError, utc_now
@@ -25,6 +25,9 @@ def tool_schema(name, description, properties, required):
 
 TEXT = {"type": "string"}
 PROVENANCE = ("summary_method", "raw_sha256", "raw_bytes", "date_limit", "direct_access_status", "date_provenance_url")
+SOURCE_STRENGTH = {"search_summary": 1, "official_search_excerpt": 2,
+                   "snapshot": 2, "curated_primary_facts": 3,
+                   "full_page": 4, "extracted_pdf": 4, "structured_api": 5}
 SCHEMAS = [
     tool_schema("search", "Search public evidence. Query <=128 characters. Prefer primary sources and explicit dates.",
                 {"query": TEXT}, ["query"]),
@@ -111,6 +114,7 @@ class Tools:
 
     def register(self, url, title="", text="", **metadata):
         safe_url(url)
+        discovered_url, url = url, urldefrag(url)[0]
         with self.lock:
             source_id = self.url_ids.get(url)
             if source_id is None:
@@ -118,11 +122,20 @@ class Tools:
                 self.url_ids[url] = source_id
                 self.sources[source_id] = {"id": source_id, "url": url, "title": title or url, "text": ""}
             source = self.sources[source_id]
-            replaces_text = bool(text) and len(text) >= len(source["text"])
+            old_level = source.get("retrieval_level", "")
+            strength = SOURCE_STRENGTH.get(metadata.get("retrieval_level", old_level), 0)
+            old_strength = SOURCE_STRENGTH.get(old_level, 0)
+            replaces_text = bool(text) and (strength > old_strength or strength == old_strength and (strength >= 4 or len(text) >= len(source["text"])))
             if replaces_text:
+                if old_level == "search_summary" and strength > old_strength:
+                    source["search_summary"] = source["text"]
                 source.update(text=text[:40000], title=title or source["title"])
-            elif source.get("retrieval_level") in {"full_page", "structured_api"}:
+            elif strength < old_strength:
                 metadata.pop("retrieval_level", None)
+                for key in PROVENANCE:
+                    metadata.pop(key, None)
+            if discovered_url != url:
+                source.setdefault("discovered_url", discovered_url)
             source.update({key: value for key, value in metadata.items() if value is not None})
             source.update(self.time_policy.assess(source))
             source["text_sha256"] = hashlib.sha256(source["text"].encode()).hexdigest()
@@ -144,7 +157,7 @@ class Tools:
             with self.lock:
                 self.errors.append({"actor": actor, "tool": name, **result})
         with self.lock:
-            self.records.append({"name": name, "arguments": arguments, "result": result})
+            self.records.append({"name": name, "arguments": arguments, "result": result, "actor": actor})
         self.journal.event("tool_finished", actor=actor, tool=name, result=result)
         self.journal.write_json("live_metrics.json", self.client.metrics())
         return result
@@ -155,6 +168,7 @@ class Tools:
         source["text"] = source.get("model_text", source["text"])[:self.budget.limits.tool_text_chars]
         source.pop("model_text", None)
         source.pop("observed_excerpts", None)
+        source.pop("search_summary", None)
         source["text_is_truncated"] = len(self.sources[source_id]["text"]) > len(source["text"])
         source.update(self.time_policy.assess(source))
         return source
@@ -211,6 +225,7 @@ class Tools:
         with self.lock:
             url = self.sources[source]["url"] if source in self.sources else source
         safe_url(url)
+        url = urldefrag(url)[0]
         candidate = next((s for s in self.sources.values() if s["url"] == url), {"url": url})
         if self.time_policy.assess(candidate)["temporal_status"] == "after_cutoff":
             raise ValueError("after_cutoff: source publication is later than the cutoff")
@@ -219,7 +234,7 @@ class Tools:
             text, title, level, pages = self.read_cache[url]
             document = candidate
         elif self.corpus is not None:
-            document = next((d for d in self.corpus["documents"] if d["url"] == url), None)
+            document = next((d for d in self.corpus["documents"] if urldefrag(d["url"])[0] == url), None)
             if document is None:
                 raise ValueError("snapshot_miss: URL absent from frozen evidence; no live fallback")
             if self.time_policy.assess(document)["temporal_status"] == "after_cutoff":
@@ -255,6 +270,9 @@ class Tools:
         source_id = self.register(url, title, text, retrieval_level=level, retrieved_at=captured, accessed_at=utc_now(),
             date=date_meta.get("date"), published_at=date_meta.get("published_at"), observation_end=date_meta.get("observation_end"),
             **{k: date_meta[k] for k in PROVENANCE if k in date_meta})
+        if self.sources[source_id]["temporal_status"] == "after_cutoff":
+            self.journal.event("source_excluded", actor=_actor, source_id=source_id, url=url, reason="after_cutoff_discovered_on_read")
+            raise ValueError("after_cutoff: publication date discovered while reading " + source_id)
         excerpt = text
         if page is not None:
             if pages is None or page > len(pages):
@@ -276,7 +294,7 @@ class Tools:
             if excerpt not in excerpts:
                 excerpts.append(excerpt)
             self.journal.write_json("sources.json", list(self.sources.values()))
-        return self._compact(source_id)
+            return self._compact(source_id)
 
     def _structured(self, name, arguments, url, actor):
         if self.corpus is not None:
@@ -364,9 +382,10 @@ class Tools:
     def calculate(self, expression, _actor="tools"):
         return calculate(expression)
 
-    def evidence(self):
+    def evidence(self, include_excluded=False):
         with self.lock:
-            return [self._compact(source_id) for source_id in self.sources]
+            values = [self._compact(source_id) for source_id in self.sources]
+            return values if include_excluded else [s for s in values if s["temporal_status"] != "after_cutoff"]
 
     def export_corpus(self):
         with self.lock:

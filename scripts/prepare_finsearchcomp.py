@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REV = "55b6393fcf3c8f749ba5a69a70b20d4ef6f67caf"
 EXPECTED_SHA256 = "6437a6dae907ec81002bd817dafc26c3e46e6b6edfde700f22645b1e2aa208c4"
 SOURCE_URL = f"https://raw.githubusercontent.com/randomtutu/FinSearchComp/{REV}/data/finsearchcomp_data.json"
+GLOBAL_SHA256 = '74d0bf72a9a2b0854c65dc2130adafccacd697624feb1fe1962d4b845584f52a'
 SEED = "finmas-pilot-2026-10-21"
 COMPANIES = re.compile(
     r"\b(Microsoft|Walmart|Uber|GameStop|Apple|AAPL|MSFT|Amazon|AMZN|NVIDIA|NVDA|"
@@ -31,14 +32,25 @@ def main():
     original.parent.mkdir(parents=True, exist_ok=True)
     if not original.exists():
         with urllib.request.urlopen(SOURCE_URL, timeout=60) as response:
-            original.write_bytes(response.read())
+            upstream = response.read()
+        if hashlib.sha256(upstream).hexdigest() != EXPECTED_SHA256:
+            raise SystemExit("Upstream source hash mismatch")
+        # Never persist the Greater China part in the project.
+        rows = json.loads(upstream)
+        rows = [row for row in rows if row["label"].endswith("(Global)")]
+        original.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     raw = original.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
-    if digest != EXPECTED_SHA256:
-        raise SystemExit(f"Source hash mismatch: expected {EXPECTED_SHA256}, received {digest}")
+    if digest == EXPECTED_SHA256:  # migrate an older FinMAS release in place
+        rows = [row for row in json.loads(raw) if row["label"].endswith("(Global)")]
+        original.write_text(json.dumps(rows, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        raw = original.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+    if digest != GLOBAL_SHA256:
+        raise SystemExit(f"Global source hash mismatch: expected {GLOBAL_SHA256}, received {digest}")
     rows = json.loads(raw)
-    if not isinstance(rows, list) or len(rows) != 635:
-        raise SystemExit("Unexpected source schema or row count.")
+    if len(rows) != 337 or any(not row["label"].endswith("(Global)") for row in rows):
+        raise SystemExit("Expected exactly 337 Global rows and no Greater China rows")
 
     test, dev, eligibility = [], [], {}
     for label, n in [
@@ -83,7 +95,9 @@ def main():
     manifest = {
         "dataset": "FinSearchComp", "revision": REV, "source_url": SOURCE_URL,
         "license": "CC-BY-4.0", "source_sha256": digest, "source_bytes": len(raw),
-        "source_rows": len(rows), "seed": SEED, "eligible_counts": eligibility,
+        "source_rows": len(rows), "source_scope": "Global only",
+        "upstream_sha256": EXPECTED_SHA256, "upstream_rows": 635, "excluded_greater_china_rows": 298,
+        "seed": SEED, "eligible_counts": eligibility,
         "rules": {
             "T2": "Global; company whitelist regex; sort by sha256(seed|prompt_id); take 8 test + next 2 dev",
             "T3": "Global; same company regex; len(prompt)<=450; exclude regex; same sort; 4 test + next 2 dev",

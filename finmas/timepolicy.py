@@ -4,6 +4,34 @@ import re
 from urllib.parse import parse_qs, urlsplit
 
 MOSCOW = timezone(timedelta(hours=3))
+MONTHS = {name: i + 1 for i, name in enumerate([
+    "января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа",
+    "сентября", "октября", "ноября", "декабря"])}
+DATE_TEXT = r"\d{1,2}(?:\.\d{1,2}\.\d{4}|\s+(?:" + "|".join(MONTHS) + r")\s+\d{4})"
+
+
+def visible_publication_date(document):
+    """Read explicit publication markers, not arbitrary forecast dates in prose."""
+    text = (document.get("title", "") + "\n" + document.get("text", "")[:1800]).replace("\\", "")
+    patterns = [
+        r"(?im)(?:опубликовано|дата публикации|published(?: on)?)\s*[:—-]?\s*(" + DATE_TEXT + r")",
+        r"(?im)^\s*(" + DATE_TEXT + r")(?:\s*(?:г\.)?\s*[, ]\s*\d{1,2}:\d{2})?\s*$",
+        # A dated publication label appended to a search title, as in VZ's index.
+        r"(?im)[—-]\s*(" + DATE_TEXT + r")\s*,\s*\d{1,2}:\d{2}\s*[•|]",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, text)
+        if not match:
+            continue
+        value = match[1].lower()
+        try:
+            if "." in value:
+                return datetime.strptime(value, "%d.%m.%Y").replace(tzinfo=MOSCOW)
+            day, month, year = value.split()
+            return datetime(int(year), MONTHS[month], int(day), tzinfo=MOSCOW)
+        except (ValueError, KeyError):
+            continue
+    return None
 
 
 def timestamp(value):
@@ -39,12 +67,20 @@ class TimePolicy:
                 observation = datetime.strptime(query["date_req"][0], "%d/%m/%Y").date().isoformat()
             except (ValueError, KeyError):
                 pass
+        if not observation and url.hostname in {"cbr.ru", "www.cbr.ru"} and "/hd_base/keyrate" in url.path.lower():
+            try:
+                observation = datetime.strptime(query["UniDbQuery.To"][0], "%d.%m.%Y").date().isoformat()
+            except (ValueError, KeyError):
+                pass
         if observation:
             stamp = timestamp(observation)
             basis = "historical_observation_not_publication_archive"
         else:
             stamp = timestamp(document.get("published_at") or document.get("date"))
             basis = "declared_publication_date" if document.get("published_at") else "search_provider_date_unverified"
+            visible = visible_publication_date(document)
+            if visible:
+                stamp, basis = visible, "visible_publication_marker"
             if url.hostname in {"cbr.ru", "www.cbr.ru"}:
                 match = re.match(r"(\d{8})_(\d{6})", query.get("file", [""])[0])
                 if match:
@@ -53,6 +89,9 @@ class TimePolicy:
                         basis = "cbr_release_filename"
                     except ValueError:
                         pass
+                decision = re.search(r"/dir_decisions/rsd_(\d{4}-\d{2}-\d{2})", url.path)
+                if decision:
+                    stamp, basis = timestamp(decision[1]), "cbr_decision_url"
         if stamp is None:
             return {"temporal_status": "unknown", "date_basis": "no_reliable_date",
                     "temporal_limit": "Retrieved now; publication availability at cutoff is not established"}

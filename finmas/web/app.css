@@ -29,3 +29,31 @@ label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:550}
 .comparison-table th,.comparison-table td{white-space:nowrap}
 
 .sidebar-close{display:none}@media(max-width:850px){.sidebar-close{display:flex;position:absolute;right:14px;top:23px}.sidebar .brand .version{display:none}}
+
+/* Keep native controls in the same scheme as the chosen application theme. */
+:root{color-scheme:light}body.dark{color-scheme:dark}
+select,option,optgroup{color:var(--ink);background-color:var(--surface)}
+option:checked{color:var(--ink);background-color:var(--accent-soft)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.history-item.selected{background:var(--accent-soft);color:var(--ink);box-shadow:inset 3px 0 0 var(--accent)}
+.history-meta{flex-wrap:wrap}.history-item.selected .history-title{font-weight:600}
+.batch-card-title.text-button{font-size:13px;font-weight:600;text-align:left;color:var(--ink)}
+
+.coordination-task{padding:20px 0;border-bottom:1px solid var(--line)}.coordination-task h3{margin:0 0 10px;font-size:17px}.coordination-task p{margin:7px 0;overflow-wrap:anywhere}
+/* v0.6: financial notes and inspectable, dynamically created agent instances. */
+.article{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:16px;line-height:1.85}
+.article .report-lead{background:var(--accent-soft);border-left:3px solid var(--accent);padding:18px 22px;border-radius:0 10px 10px 0;font-size:17px;margin-bottom:28px}
+.report-table{max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:23px 0;font-variant-numeric:tabular-nums}
+.report-table:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.article .report-table table,.agent-handoff .report-table table{display:table;width:100%;border-collapse:collapse;margin:0;font:12px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.article .report-table th,.agent-handoff th{background:var(--accent-soft);color:var(--ink);font-weight:650;text-align:left}
+.article .report-table td,.article .report-table th,.agent-handoff td,.agent-handoff th{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.article .report-table tbody tr:nth-child(even),.agent-handoff tbody tr:nth-child(even){background:var(--bg)}
+.article .report-table tbody tr:last-child td,.agent-handoff tbody tr:last-child td{border-bottom:0}
+.article .report-table .numeric-cell{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
+.agent-pool{padding:15px 18px;border:1px solid var(--line);border-radius:10px;background:var(--bg);margin:20px 0}.agent-pool summary{cursor:pointer;font-size:12px;color:var(--muted)}
+.agent-pool-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}.agent-template{padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}.agent-template strong{display:block;font-size:12px}.agent-template small{display:block;font-size:10px;color:var(--muted);margin-top:4px}
+.coordination-task{border:1px solid var(--line);border-radius:11px;padding:21px 23px;margin:16px 0;background:var(--surface)}.agent-task-head{display:flex;align-items:baseline;justify-content:space-between;gap:15px}.agent-task-head h3{font-size:17px;margin:0}.coordination-task details>summary{font-size:12px;cursor:pointer;color:var(--muted)}
+.agent-handoff{padding-top:18px;margin-top:18px;border-top:1px solid var(--line)}.agent-handoff>.section-label{margin-bottom:12px}.agent-handoff>p{font-size:14px;white-space:pre-wrap}.handoff-sources{display:flex;flex-direction:column;gap:7px;font-size:12px;margin-top:14px}.handoff-downloads{display:flex;flex-wrap:wrap;gap:15px;margin-top:22px;font-size:12px}
+@media(max-width:600px){.article .report-lead{font-size:16px;padding:15px 17px}.coordination-task{padding:17px 15px}.agent-pool-grid{grid-template-columns:1fr}.article .report-table td,.article .report-table th{padding:10px 12px}}
+@media(max-width:600px){.article .report-table[data-columns="4"] table,.article .report-table[data-columns="5"] table{min-width:560px}.article .report-table[data-columns="4"]:before,.article .report-table[data-columns="5"]:before{content:"Таблица прокручивается по горизонтали →";display:block;position:sticky;left:0;padding:7px 11px;background:var(--side);color:var(--muted);font-size:10px}}

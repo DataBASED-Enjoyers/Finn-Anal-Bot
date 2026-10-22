@@ -107,10 +107,10 @@ def prepare_corpus(settings, dataset, ids, destination, runs_root):
 
 
 def run_benchmark(settings, dataset, ids, modes, repeats, runs_root, corpus=None, seed=42, ablation=None, on_progress=None, stop_event=None):
-    if repeats < 1 or not modes or len(set(modes)) != len(modes) or set(modes) - {"workflow", "single", "mas"}:
-        raise ValueError("Positive repeats and distinct modes workflow/single/mas required")
-    if ablation and modes != ["mas"]:
-        raise ValueError("Run an ablation separately with --modes mas")
+    if repeats < 1 or not modes or len(set(modes)) != len(modes) or set(modes) - {"workflow", "single", "mas", "coordinated"}:
+        raise ValueError("Positive repeats and distinct modes workflow/single/mas/coordinated required")
+    if ablation and modes not in [["mas"], ["coordinated"]]:
+        raise ValueError("Run an ablation separately with --modes mas or --modes coordinated")
     tasks = load_tasks(dataset, ids)
     if corpus:
         frozen = json.loads(Path(corpus).read_text(encoding="utf-8"))
@@ -172,7 +172,23 @@ def numeric_grade(gold, extracted):
     return checks
 
 
-def evaluate_batch(settings, batch_path, runs_root):
+def evaluation_cost(run_dir):
+    """Include previous paid reviews, without counting an archived copy twice."""
+    files = [run_dir / "grade.json", *sorted((run_dir / "grade_history").glob("*.json"))]
+    seen, total = set(), 0.0
+    for path in files:
+        if not path.exists():
+            continue
+        raw = path.read_bytes()
+        grade = json.loads(raw)
+        identity = grade.get("evaluation_run_id") or hashlib.sha256(raw).hexdigest()
+        if identity not in seen:
+            total += grade.get("known_cost_usd", grade.get("cost_usd")) or 0
+            seen.add(identity)
+    return total
+
+
+def evaluate_batch(settings, batch_path, runs_root, force=False):
     batch_path = Path(batch_path)
     if batch_path.is_dir():
         batch_path /= "batch.json"
@@ -185,8 +201,16 @@ def evaluate_batch(settings, batch_path, runs_root):
                 golds[value["id"]] = value
     for item in batch["results"]:
         run_dir = Path(runs_root) / item["run_id"]
-        if (run_dir / "grade.json").exists():
-            continue
+        grade_path = run_dir / "grade.json"
+        if grade_path.exists():
+            if not force:
+                continue
+            raw = grade_path.read_bytes()
+            history = run_dir / "grade_history"
+            history.mkdir(exist_ok=True)
+            archived = history / (hashlib.sha256(raw).hexdigest()[:20] + ".json")
+            if not archived.exists():
+                archived.write_bytes(raw)
         run = json.loads((run_dir / "run.json").read_text())
         if run["state"] != "completed" or not (run_dir / "draft.md").exists():
             write_json(run_dir / "grade.json", {"status": "graded", "passed": False, "reason": "execution_failed", "cost_usd": 0})
@@ -196,8 +220,16 @@ def evaluate_batch(settings, batch_path, runs_root):
         gold = golds[item["task_id"]]
         sources = json.loads((run_dir / "sources.json").read_text()) if (run_dir / "sources.json").exists() else []
         cited_ids = set(run["validation"]["cited_source_ids"])
-        evidence = [{"id": s["id"], "url": s["url"], "text": ("\n\n".join(s.get("observed_excerpts", [])) or s["text"])[:12000], "retrieval_level": s.get("retrieval_level"), "temporal_status": s.get("temporal_status", "unknown")}
-                    for s in sources if s["id"] in cited_ids][:8]
+        from .timepolicy import TimePolicy
+        policy = TimePolicy(run["as_of"])
+        cited = [s for s in sources if s["id"] in cited_ids]
+        per_source = min(6000, 60000 // max(1, len(cited)))
+        evidence = []
+        for source in cited:
+            text = "\n\n".join(source.get("observed_excerpts", [])) or source["text"]
+            evidence.append({"id": source["id"], "url": source["url"], "text": text[:per_source],
+                "text_is_truncated": len(text) > per_source, "retrieval_level": source.get("retrieval_level"),
+                **policy.assess(source)})
         evaluation = Journal(Path(runs_root) / "evaluations", settings, {"kind": "blind_evaluation", "solver_run_id": item["run_id"]})
         client = Client(settings, Budget(Limits()), evaluation)
         system = """You are a blind evaluator, not told the solving architecture.
@@ -209,7 +241,17 @@ Facts: 0 wrong/empty, 1 major errors, 2 partial, 3 core requirements met, 4 comp
 Citations: 0 none/fabricated, 1 poor, 2 partial, 3 core claims supported by provided
 excerpts, 4 all key claims supported. A URL alone is not factual support. Search
 summaries are weaker than full primary pages. Check date, units, board/session,
-announcement versus decision and causal limits. Pilot golds are provisional."""
+announcement versus decision and causal limits. Pilot golds are provisional.
+Grade the WHOLE answer, including its heading, opening answer, tables, formulas and
+limitations. A correct number elsewhere does not repair an incorrect direct answer.
+Contradictory amounts, magnitude/unit errors, unsupported factual explanations or
+claims of realized events after as_of are critical errors. Record them and set
+task_correct=false. A future event may appear only as a plan or forecast already
+announced by as_of, never as a later known outcome, even when called later.
+The gold critical-error list is not exhaustive. Do not cherry-pick correct numbers
+and overlook conflicting ones. A single authoritative structured primary source
+can fully support a numerical claim; extra sources are not inherently required.
+If supplied excerpts are truncated or conflicting, do not claim complete support."""
         try:
             message = client.chat([{"role": "system", "content": system}, {"role": "user", "content": json.dumps({
                 "question": run["question"], "as_of": run["as_of"], "reference_rubric": gold,
@@ -232,7 +274,10 @@ announcement versus decision and causal limits. Pilot golds are provisional."""
         except Exception as error:
             grade = {"status": "grading_failed", "passed": None, "error": settings.redact(error)}
         metrics = client.metrics()
-        grade.update(evaluation_run_id=evaluation.run_id, cost_usd=metrics["cost_usd"], known_cost_usd=metrics["known_cost_usd"])
+        grade.update(evaluation_run_id=evaluation.run_id, rubric_version="whole_answer_v2",
+                     judge_prompt_sha256=hashlib.sha256(system.encode()).hexdigest(),
+                     cited_source_ids_supplied=[s["id"] for s in evidence],
+                     cost_usd=metrics["cost_usd"], known_cost_usd=metrics["known_cost_usd"])
         evaluation.finish(state="completed" if grade["status"] == "graded" else "failed", metrics=metrics)
         write_json(run_dir / "grade.json", grade)
         run["quality"] = "passed" if grade["passed"] is True else "failed" if grade["passed"] is False else "grading_failed"
@@ -248,6 +293,7 @@ def write_summary(batch, directory, runs_root):
         run_dir = Path(runs_root) / result["run_id"]
         run = json.loads((run_dir / "run.json").read_text())
         grade = json.loads((run_dir / "grade.json").read_text()) if (run_dir / "grade.json").exists() else {}
+        grade["known_all_evaluation_cost_usd"] = evaluation_cost(run_dir)
         grouped[result["mode"]].append((run, grade))
     rows = []
     for mode, values in sorted(grouped.items()):
@@ -269,7 +315,7 @@ def write_summary(batch, directory, runs_root):
             "known_total_completion_tokens": sum(r["metrics"].get("known_token_totals", {}).get("completion_tokens", 0) for r, _ in values),
             "mean_model_calls": statistics.mean(r["metrics"]["budget"]["model_calls"] for r, _ in values),
             "known_weighted_cache_hit_fraction": hits / (hits + misses) if hits + misses else None,
-            "known_total_judge_cost_usd": sum(g.get("known_cost_usd", g.get("cost_usd")) or 0 for _, g in values)})
+            "known_total_judge_cost_usd": sum(g["known_all_evaluation_cost_usd"] for _, g in values)})
     write_json(directory / "summary.json", {"batch_id": batch["id"], "planned_runs": len(batch["plan"]), "finished_runs": len(batch["results"]), "rows": rows})
     columns = ["mode", "runs", "execution_completed", "quality_coverage", "quality_pass_rate", "mean_seconds", "mean_cost_usd", "known_weighted_cache_hit_fraction"]
     body = "<h1>FinMAS · сравнение</h1><p>Одинаковые максимальные бюджеты. Качество — отдельный слепой оценщик; до оценки unknown. Стоимость — фиксированный тариф.</p><table><tr>" + "".join("<th>" + html.escape(c) + "</th>" for c in columns) + "</tr>"
