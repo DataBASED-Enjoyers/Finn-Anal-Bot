@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from finmas_config import ROOT
 from .core import Budget, Client, Journal, Limits, utc_now
 from .pipeline import ARTICLE_CSS, fixed_retrieval, run_research
+from .collection import collect_complex_evidence
 from .tools import Tools
 from .reporting import markdown_with_visuals
 
@@ -64,10 +65,10 @@ def prepare_corpus(settings, dataset, ids, destination, runs_root):
     destination = Path(destination)
     if destination.exists():
         raise ValueError("Corpus exists; choose another filename to preserve the frozen version")
-    combined = {"schema": 1, "created_at": utc_now(), "documents": [], "structured_records": seeded_numeric_records(),
+    combined = {"schema": 1, "created_at": utc_now(), "documents": [], "structured_records": [] if dataset == "challenge" else seeded_numeric_records(),
                 "collection_errors": [], "task_ids": [], "collection_run_ids": [],
                 "known_collection_cost_usd": 0, "collection_cost_complete": True,
-                "policy": "Fixed question search and first 3 reads. No private/gold. Lexical search over common evidence. Raw public numeric seed captures included."}
+                "policy": ("Challenge: deterministic public-question multi-search, primary-source-first reads; no private/gold or unrelated numeric seeds." if dataset == "challenge" else "Fixed question search and first 3 reads. No private/gold. Lexical search over common evidence. Raw public numeric seed captures included.")}
     documents = {}
     # The same raw numeric captures are searchable/readable by the workflow,
     # not exclusively available through the agents' structured tools.
@@ -86,7 +87,11 @@ def prepare_corpus(settings, dataset, ids, destination, runs_root):
         journal = Journal(runs_root, settings, {"kind": "corpus_preparation", "question": task["question"], "task_id": task["id"]})
         client = Client(settings, Budget(Limits.from_settings(settings)), journal)
         tools = Tools(client)
-        fixed_retrieval(tools, task["question"], "collector")
+        if dataset == "challenge":
+            collection_plan = collect_complex_evidence(tools, task["question"], "collector")
+            journal.write_json("collection_plan.json", collection_plan)
+        else:
+            fixed_retrieval(tools, task["question"], "collector")
         if task["id"].startswith("RF") and any(term in task["question"].lower() for term in ("ставк", "курс", "доллар")):
             for kind in ("fx", "key_rate"):
                 tools.execute("cbr_data", {"date": task["as_of"][:10], "kind": kind}, "collector")
