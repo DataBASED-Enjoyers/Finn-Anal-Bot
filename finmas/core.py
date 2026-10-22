@@ -1,5 +1,6 @@
 """Run journal, shared budgets and provider client. No orchestration framework."""
 from __future__ import annotations
+from urllib.parse import urlsplit
 from dataclasses import asdict, dataclass, fields
 from concurrent.futures import Future
 from copy import deepcopy
@@ -276,8 +277,9 @@ class Client:
                         if not chunk:
                             break
                         size += len(chunk)
-                        if size > 2_000_000:
-                            raise ProviderError("response_too_large", "Response exceeds 2 MB")
+                        limit = 16_000_000 if kind == "public_binary" and urlsplit(url).path.lower().endswith(".pdf") else 2_000_000
+                        if size > limit:
+                            raise ProviderError("response_too_large", f"Response exceeds {limit // 1_000_000} MB")
                         parts.append(chunk)
                     body = b"".join(parts)
                     charset = response.headers.get_content_charset() if hasattr(response.headers, "get_content_charset") else None

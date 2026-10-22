@@ -47,3 +47,55 @@ class CollectorTests(unittest.TestCase):
         self.assertEqual(tools.budget.used, 2)
 
 if __name__ == '__main__': unittest.main()
+
+class DocumentFollowingTests(unittest.TestCase):
+    def test_only_same_host_official_pdf_links(self):
+        from finmas.collection import _official_pdf_links
+        source = {"url": "https://www.x5.ru/ru/investors/",
+                  "text": 'Download <a href="/reports/annual2025.pdf">Report</a> ' \
+                          'https://www.x5.ru/reports/annual2024.pdf ' \
+                          'https://evil.example/reports/fake.pdf'}
+        self.assertEqual(_official_pdf_links(source), [
+            "https://www.x5.ru/reports/annual2024.pdf",
+            "https://www.x5.ru/reports/annual2025.pdf"])
+
+    def test_landing_page_followed_before_other_results(self):
+        class Budget:
+            class Limits:
+                read_calls = 2
+                tool_calls = 10
+            limits = Limits()
+            def __init__(self): self.used = 0
+            def snapshot(self): return {"read_calls": self.used, "tool_calls": self.used}
+        class Tools:
+            def __init__(self): self.budget = Budget(); self.reads=[]
+            def execute(self, name, args, actor):
+                if name == "search":
+                    return {"results": [
+                        {"id":"S1","url":"https://www.x5.ru/investors/", "title":"Financial results"},
+                        {"id":"S2","url":"https://news.example/article", "title":"Article"}]}
+                self.budget.used += 1
+                self.reads.append(args["source"])
+                if args["source"] == "S1":
+                    return {"url":"https://www.x5.ru/investors/", "text":'href="/files/report2025.pdf"'}
+                return {"url": args["source"], "text": "annual report"}
+        tools = Tools()
+        plan = collect_complex_evidence(tools, "X5 2025 выручка")
+        self.assertEqual(tools.reads, ["S1", "https://www.x5.ru/files/report2025.pdf"])
+        self.assertEqual(len(plan["followed_pdf_urls"]), 1)
+
+class ResultsReleasePriorityTests(unittest.TestCase):
+    def test_release_queries_maintain_four_company_year_slots(self):
+        queries = research_queries('X5 и Магнит за 2024 и 2025 годы: выручка')
+        self.assertEqual(len(queries), 4)
+        self.assertTrue(all('финансовые результаты' in q for q in queries))
+        self.assertTrue(all('4 квартал' in q for q in queries))
+
+    def test_official_compact_financial_results_pdf_first(self):
+        from finmas.collection import _priority
+        report = {'title': 'Q4 2024 financial results',
+                  'url': 'https://www.x5.ru/wp-content/uploads/2025/03/x5_q4_2024_financial_results_rus.pdf'}
+        landing = {'title': 'Annual financial reports', 'url': 'https://www.x5.ru/investors/reports'}
+        mirror = {'title': 'Q4 2024 financial results', 'url': 'https://example.org/x5_q4_2024_financial_results.pdf'}
+        self.assertGreater(_priority(report), _priority(landing))
+        self.assertGreater(_priority(landing), _priority(mirror))

@@ -1,8 +1,7 @@
 """Public-question-only, deterministic evidence discovery for complex finance tasks."""
 import re
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urljoin, unquote
 
-from .pipeline import fixed_retrieval
 
 
 COMPANIES = {
@@ -30,7 +29,10 @@ def research_queries(question, max_searches=6):
     focus = "чистый долг кредиты аренда МСФО" if "долг" in lower else (
         "EBITDA денежный поток МСФО" if any(x in lower for x in ("денежн", "рентабельн")) else
         "выручка финансовые результаты МСФО")
-    queries = [f"{company} {year} {focus} годовой отчет официальный PDF"[:128]
+    # Prefer compact Q4/full-year results releases: these usually include a
+    # year-over-year table and are more extractable than large annual reports.
+    # Keep the same number of searches and existing tool budgets.
+    queries = [f"{company} {year} {focus} годовые финансовые результаты 4 квартал PDF официальный"[:128]
                for company in companies for year in years]
     return queries[:max_searches]
 
@@ -41,9 +43,37 @@ def _priority(source):
     title = source.get("title", "").lower()
     primary = any(host == domain or host.endswith("." + domain)
                   for _, domains in COMPANIES.values() for domain in domains)
-    filing = any(word in title or word in url.lower() for word in
+    subject = title + " " + url.lower()
+    release = any(word in subject for word in ("financial_results", "financial-results",
+                                               "финансовые результаты", "q4_", "q4-",
+                                               "fy202", "результаты за"))
+    filing = any(word in subject for word in
                  ("финансов", "financial", "annual", "годов", "отчет", "results", ".pdf"))
-    return (int(primary), int(filing), int(url.lower().endswith(".pdf")))
+    pdf = urlsplit(url).path.lower().endswith(".pdf")
+    # Official concise disclosures first, then annual filings and landing pages.
+    return (int(primary), int(release and pdf), int(pdf), int(filing))
+
+
+def _official_pdf_links(source):
+    """Find literal PDF URLs in already retrieved official page text.
+
+    Never invent destinations. Only follow URLs on the same official domain.
+    """
+    from html import unescape
+    host = (urlsplit(source.get("url", "")).hostname or "").lower()
+    if not any(host == d or host.endswith("." + d)
+               for _, domains in COMPANIES.values() for d in domains):
+        return []
+    body = unescape(source.get("text", "") or "")
+    candidates = re.findall(r'https?://[^\s<>"\']+?\.pdf(?:\?[^\s<>"\']*)?', body, flags=re.I)
+    candidates += re.findall(r'(?:href|src)=["\']([^"\']+?\.pdf(?:\?[^"\']*)?)["\']', body, flags=re.I)
+    links = []
+    for value in candidates:
+        url = urljoin(source["url"], value.rstrip(').,;'))
+        target = (urlsplit(url).hostname or "").lower()
+        if target == host and url not in links:
+            links.append(url)
+    return links[:6]
 
 
 def collect_complex_evidence(tools, question, actor="collector"):
@@ -58,9 +88,26 @@ def collect_complex_evidence(tools, question, actor="collector"):
         result = tools.execute("search", {"query": query}, actor)
         for source in result.get("results", []):
             found[source["id"]] = source
+    attempted = []
+    followed = []
+    # Following a landing page immediately avoids exhausting the read budget
+    # on low-value search results before inspecting its document links.
     for source in sorted(found.values(), key=_priority, reverse=True):
         used = tools.budget.snapshot()
         if used["read_calls"] >= tools.budget.limits.read_calls or used["tool_calls"] >= tools.budget.limits.tool_calls:
             break
-        tools.execute("read", {"source": source["id"]}, actor)
-    return {"queries": queries, "discovered": len(found), "read_attempts": min(len(found), tools.budget.limits.read_calls)}
+        outcome = tools.execute("read", {"source": source["id"]}, actor)
+        attempted.append(source["url"])
+        if outcome.get("error"):
+            continue
+        for url in _official_pdf_links(outcome):
+            if url in attempted or url in followed:
+                continue
+            used = tools.budget.snapshot()
+            if used["read_calls"] >= tools.budget.limits.read_calls or used["tool_calls"] >= tools.budget.limits.tool_calls:
+                break
+            followed.append(url)
+            tools.execute("read", {"source": url}, actor)
+    return {"queries": queries, "discovered": len(found),
+            "read_attempts": len(attempted) + len(followed),
+            "followed_pdf_urls": followed}
