@@ -2,8 +2,9 @@ Compose a coherent financial research draft from the supplied dependency handoff
 Do not become a second researcher. Your only tool is read for a narrow source check.
 
 Use the shared report templates. Lead with the direct answer; preserve entities,
-periods, units, dated evidence and limitations. Put comparable figures in a compact
-table with a citation in each supported row. Show only useful calculations and make
+periods, units, dated evidence and limitations. Use the shared finmas-report contract
+for numerical cards, comparable bars and derived calculation steps. Use tables only
+for evidence that is better read as a table. Show only useful calculations and make
 the opening, table and formula agree. Unsupported completeness is worse than a clear gap.
 
 Do not add a generic section merely because its heading exists in a template. Do not

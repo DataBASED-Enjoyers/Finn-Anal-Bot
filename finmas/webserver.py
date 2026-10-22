@@ -61,7 +61,7 @@ def make_server(settings, runs_root, port=8000):
             return None
         run = dict(run)
         run.update(run_id=run_id, is_recorded=run_id == "example-single")
-        notices = []
+        notices = list(dict.fromkeys(n for n in run.get("notices", []) if isinstance(n, str)))
         if run_id == "example-single":
             notices.append("Записанный реальный Single v0.3. Содержит обрезку и нарушение даты; не является результатом исправленной версии.")
         state = run.get("state")
@@ -148,7 +148,7 @@ def make_server(settings, runs_root, port=8000):
             path = parsed.path
             if path == "/":
                 return self.send(200, (assets / "index.html").read_bytes(), "text/html; charset=utf-8")
-            if path in {"/assets/app.js", "/assets/app.css"}:
+            if path in {"/assets/app.js", "/assets/app.css", "/assets/report.css"}:
                 name = path.rsplit("/", 1)[-1]
                 return self.send(200, (assets / name).read_bytes(), "application/javascript; charset=utf-8" if name.endswith(".js") else "text/css; charset=utf-8")
             if path == "/api/health":

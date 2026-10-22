@@ -14,6 +14,7 @@ from finmas_config import ROOT
 from .core import Budget, Client, Journal, Limits, utc_now
 from .pipeline import ARTICLE_CSS, fixed_retrieval, run_research
 from .tools import Tools
+from .reporting import markdown_with_visuals
 
 
 DATASETS = {"rf12": "rf12", "fsc12": "fsc12", "dev": "fsc_dev4"}
@@ -255,7 +256,8 @@ If supplied excerpts are truncated or conflicting, do not claim complete support
         try:
             message = client.chat([{"role": "system", "content": system}, {"role": "user", "content": json.dumps({
                 "question": run["question"], "as_of": run["as_of"], "reference_rubric": gold,
-                "student_answer": (run_dir / "draft.md").read_text(encoding="utf-8"), "cited_evidence": evidence}, ensure_ascii=False)}],
+                "student_answer": markdown_with_visuals((run_dir / "draft.md").read_text(encoding="utf-8"), sources),
+                "cited_evidence": evidence}, ensure_ascii=False)}],
                 actor="judge", final=True, output_cap=2000)
             if client.final_finish_reasons.get("judge") != "stop":
                 raise ValueError("Judge response did not finish normally: " + str(client.final_finish_reasons.get("judge")))

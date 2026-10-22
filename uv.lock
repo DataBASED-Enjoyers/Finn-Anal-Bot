@@ -22,7 +22,7 @@ wheels = [
 
 [[package]]
 name = "finmas"
-version = "0.6.1"
+version = "0.7.1"
 source = { virtual = "." }
 dependencies = [
     { name = "beautifulsoup4" },

@@ -59,7 +59,9 @@ class TimePolicy:
         url = urlsplit(document.get("url", ""))
         query = parse_qs(url.query)
         # Historical API captures are observations, not publication archives.
-        observation = document.get("observation_end")
+        # A company's reporting period is not proof that a mutable web page was
+        # published then. Only numerical API captures use observation_end as date.
+        observation = document.get("observation_end") if document.get("retrieval_level") == "structured_api" else None
         if not observation and url.hostname == "iss.moex.com":
             observation = query.get("till", [None])[0]
         if not observation and "/XML_daily.asp" in url.path:

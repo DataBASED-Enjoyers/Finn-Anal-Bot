@@ -43,7 +43,7 @@ class AgentCatalog:
                 raise ValueError("invalid role aliases")
             for name in ["common.md", "coordinator.md", "handoff.md"]:
                 self.files["agents/" + name] = (directory / name).read_text(encoding="utf-8")
-            for name in ["brief.md", "research.md"]:
+            for name in ["brief.md", "research.md", "visuals.md"]:
                 self.files["report_templates/" + name] = (self.root / "report_templates" / name).read_text(encoding="utf-8")
         except (OSError, KeyError, TypeError, AttributeError, ValueError, yaml.YAMLError) as error:
             raise ConfigError("Invalid agents/registry.yaml or prompt files: " + str(error)) from error
@@ -54,7 +54,8 @@ class AgentCatalog:
         self.handoff = self.files["agents/handoff.md"]
         self.report_instruction = ("Write the complete financial research article now. Choose the short or extended template according to the question. "
             "Use only collected evidence available by cutoff. Do not claim evaluation or task success. Do not continue an unfinished draft.\n\n"
-            + self.files["report_templates/brief.md"] + "\n\n" + self.files["report_templates/research.md"])
+            + self.files["report_templates/brief.md"] + "\n\n" + self.files["report_templates/research.md"]
+            + "\n\n" + self.files["report_templates/visuals.md"])
 
     def resolve(self, role):
         return self.aliases.get(role, role)

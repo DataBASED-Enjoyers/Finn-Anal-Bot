@@ -12,6 +12,7 @@ from . import __version__
 from .core import Budget, BudgetExceeded, Client, Journal, Limits, utc_now
 from .tools import SCHEMAS, Tools
 from .agents import AgentCatalog
+from .reporting import markdown_with_visuals, visual_validation
 
 
 COMMON = """You research companies, markets and financial events using public evidence.
@@ -246,10 +247,11 @@ def run_research(settings, question, mode="coordinated", as_of=None, language="r
         data = json.loads(board.read_text()) if board.exists() else {}
         validation["failed_assignments"] = [j["task_id"] for j in data.get("tasks", []) if j["status"] != "completed"]
         validation["handoff_issues"] = {j["task_id"]: j["handoff"]["issues"] for j in data.get("tasks", []) if j.get("handoff", {}).get("issues")}
-    if state == "completed" and (final_reason != "stop" or validation["unknown_source_ids"] or validation["future_source_ids"] or validation.get("failed_assignments") or validation.get("handoff_issues")):
+    if state == "completed" and (final_reason != "stop" or validation["unknown_source_ids"] or validation["future_source_ids"] or validation.get("failed_assignments") or validation.get("handoff_issues") or validation["visuals"]["issues"]):
         state = "partial"
         error = "Final answer requires review: " + (str(final_reason) if final_reason != "stop" else
-                  "unresolved assigned tasks" if validation.get("failed_assignments") else "invalid or future citation in article/handoff")
+                  "unresolved assigned tasks" if validation.get("failed_assignments") else
+                  "invalid report visualization" if validation["visuals"]["issues"] else "invalid or future citation in article/handoff")
     if report:
         journal.path.joinpath("draft.md").write_text(settings.redact(report), encoding="utf-8")
         journal.path.joinpath("article.md").write_text(settings.redact(article_markdown(report, sources)), encoding="utf-8")
@@ -264,8 +266,10 @@ def run_research(settings, question, mode="coordinated", as_of=None, language="r
 
 
 def validate_citations(report, sources):
+    visuals = visual_validation(report, sources)
+    report = markdown_with_visuals(report, sources)
     known = {s["id"] for s in sources}
-    cited = set(re.findall(r"\[(S\d+)\]", report))
+    cited = set(re.findall(r"\[(S\d+)\]", report)) | set(visuals["source_ids"])
     urls = set(re.findall(r"https?://[^\s)>\]]+", report))
     known_urls = {s["url"] for s in sources}
     future = {s["id"] for s in sources if s.get("temporal_status") == "after_cutoff"}
@@ -273,10 +277,12 @@ def validate_citations(report, sources):
     return {"cited_source_ids": sorted(cited & known), "unknown_source_ids": sorted(cited - known),
             "future_source_ids": sorted(cited & future), "undated_cited_ids": sorted(cited & undated),
             "unregistered_urls": sorted(urls - known_urls), "has_citations": bool(cited & known),
+            "visuals": visuals,
             "limit": "Structural checks only. A valid source ID does not establish that the source supports the claim."}
 
 
 def article_markdown(report, sources):
+    report = markdown_with_visuals(report, sources)
     urls = {s["id"]: s["url"] for s in sources}
     linked = re.sub(r"\[(S\d+)\](?!\()", lambda m: f"[{m[1]}](<{urls[m[1]]}>)" if m[1] in urls else m[0], report)
     tail = "\n\n## Источники / Sources\n\n"

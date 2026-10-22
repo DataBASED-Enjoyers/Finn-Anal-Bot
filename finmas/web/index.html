@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>FinMAS — исследования</title><link rel="stylesheet" href="/assets/app.css"><script src="/assets/app.js" defer></script></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>FinMAS — исследования</title><link rel="stylesheet" href="/assets/app.css"><link rel="stylesheet" href="/assets/report.css"><script src="/assets/app.js" defer></script></head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
@@ -16,7 +16,7 @@
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.6 13A9 9 0 0 1 11 3.4 9 9 0 1 0 20.6 13z"/></symbol>
 </defs></svg>
 <aside class="sidebar" id="sidebar">
-<a class="brand" href="#research"><span class="brand-mark"><i></i><i></i><i></i></span><b>FinMAS</b><span class="version">0.6.1</span></a>
+<a class="brand" href="#research"><span class="brand-mark"><i></i><i></i><i></i></span><b>FinMAS</b><span class="version">0.7.1</span></a>
 <button id="closeSidebar" class="icon-button sidebar-close" aria-label="Закрыть меню"><svg><use href="#i-close"/></svg></button>
 <button class="new-button" id="new"><svg><use href="#i-plus"/></svg>Новое исследование<span class="shortcut">N</span></button>
 <nav class="navigation" aria-label="Разделы"><button data-view="research" class="active"><svg><use href="#i-book"/></svg>Исследования</button><button data-view="bench"><svg><use href="#i-grid"/></svg>Сравнения</button><button data-view="diagnostics"><svg><use href="#i-pulse"/></svg>Диагностика<span id="diagDot"></span></button></nav>
@@ -24,7 +24,7 @@
 <div class="sidebar-foot"><div class="connection"><span class="status-dot" id="connectionDot"></span><span id="connectionText">Подключение…</span></div><div class="foot-row"><span id="profileText">DeepSeek</span><button id="theme" class="icon-button" title="Сменить тему"><svg><use href="#i-moon"/></svg></button></div></div>
 </aside>
 <div class="app">
-<header class="topbar"><button class="icon-button mobile-menu" id="menu" aria-label="Открыть меню"><svg><use href="#i-menu"/></svg></button><div class="breadcrumbs"><span>Рабочее пространство</span><span class="slash">/</span><strong id="pageLabel">Исследования</strong></div><div class="top-right"><span class="local-badge"><span class="status-dot"></span>Локально</span><a href="/api/health" target="_blank" class="version-link">v0.6.1</a></div></header>
+<header class="topbar"><button class="icon-button mobile-menu" id="menu" aria-label="Открыть меню"><svg><use href="#i-menu"/></svg></button><div class="breadcrumbs"><span>Рабочее пространство</span><span class="slash">/</span><strong id="pageLabel">Исследования</strong></div><div class="top-right"><span class="local-badge"><span class="status-dot"></span>Локально</span><a href="/api/health" target="_blank" class="version-link">v0.7.1</a></div></header>
 <div id="globalNotice" class="global-notice" hidden></div>
 <div id="jobs" class="jobs"></div>
 <section id="researchView" class="view">

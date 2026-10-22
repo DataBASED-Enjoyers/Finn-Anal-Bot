@@ -1,8 +1,10 @@
 """One safe article renderer for the browser and downloadable HTML."""
 import html
 import re
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from markdown_it import MarkdownIt
+from .reporting import FENCE, validate_block, render_block, visual_validation
 
 
 def article_fragments(report, sources):
@@ -10,8 +12,13 @@ def article_fragments(report, sources):
     linked = re.sub(r"\[(S\d+)\](?!\()", lambda m: f"[{m[1]}](#source-{m[1]})" if m[1] in known else m[0], report)
     parser = MarkdownIt("commonmark", {"html": False}).enable("table").disable("image")
     tokens = parser.parse(linked)
-    toc, sequence, lead = [], 0, False
+    toc, sequence, lead, visual_html = [], 0, False, {}
     for index, token in enumerate(tokens):
+        if token.type == "fence" and token.info.strip() == FENCE:
+            token.type = "html_block"
+            marker = f'<!--finmas-visual-{index}-->'
+            visual_html[marker] = render_block(validate_block(token.content, sources), sources)
+            token.content = marker
         if token.type == "heading_open":
             sequence += 1
             anchor = f"section-{sequence}"
@@ -32,7 +39,9 @@ def article_fragments(report, sources):
         count = len(re.findall(r"<th(?:\s|>)", match[1].split("</thead>")[0]))
         return '<div class="report-table" data-columns="' + str(count) + '" role="region" aria-label="Таблица показателей" tabindex="0"><table>' + match[1] + '</table></div>'
     rendered = re.sub(r"<table>([\s\S]*?)</table>", table, rendered)
-    return {"html": rendered, "toc": toc}
+    for marker, body in visual_html.items():
+        rendered = rendered.replace(marker, body)
+    return {"html": rendered, "toc": toc, "visuals": visual_validation(report, sources)}
 
 
 EXPORT_CSS = """*{box-sizing:border-box}body{margin:0;background:#edf1ed;color:#23382f;font:16px/1.8 system-ui,sans-serif}
@@ -51,10 +60,13 @@ details{margin-top:8px}summary{cursor:pointer;color:#516b59}.source pre{font-siz
 @media print{body{background:white}main{border:0;box-shadow:none;margin:0;padding:0;max-width:none}.report-table{overflow:visible}h2,h3{break-after:avoid}tr,.source{break-inside:avoid}details{display:none}a{color:inherit}.report-lead,th{-webkit-print-color-adjust:exact;print-color-adjust:exact}}"""
 
 
+EXPORT_CSS += "\n" + (Path(__file__).parent / "web/report.css").read_text(encoding="utf-8")
+
+
 def article_html(report, sources, title="FinMAS", notices=None, metadata=None):
     body = article_fragments(report, sources)["html"]
     banner = "".join('<div class="notice">' + html.escape(n) + "</div>" for n in (notices or []))
-    cited = set(re.findall(r"\[(S\d+)\]", report))
+    cited = set(re.findall(r'data-source="(S\d+)"', body))
     ordered = sorted(sources, key=lambda s: (s["id"] not in cited, int(s["id"][1:])))
     evidence = '<h2 class="sources-heading">Источники и доказательства</h2>'
     levels = {"structured_api": "Числовые данные API", "full_page": "Извлечённая страница", "extracted_pdf": "Извлечённый PDF",
@@ -78,4 +90,4 @@ def article_html(report, sources, title="FinMAS", notices=None, metadata=None):
     context = ("Срез знаний: " + str(cutoff) + " · ") if cutoff else ""
     context += "Источников в тексте: " + str(len(cited & {s['id'] for s in sources}))
     masthead = '<header class="report-masthead"><span class="report-brand">FINMAS</span><span class="report-context">' + html.escape(context) + '</span></header>'
-    return '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + html.escape(title) + "</title><style>" + EXPORT_CSS + "</style><main>" + masthead + banner + body + evidence + "</main></html>"
+    return '<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + html.escape(title) + "</title><style>" + EXPORT_CSS + "</style><main>" + masthead + banner + '<article class="article">' + body + '</article>' + evidence + "</main></html>"

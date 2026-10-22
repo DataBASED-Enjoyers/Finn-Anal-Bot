@@ -24,6 +24,8 @@ Financial rules:
 - Use calculate for arithmetic when inputs are available. Show the input provenance
   and formula; do not claim tool execution without its actual result. Round display
   values sensibly and do not expose binary floating-point artifacts.
+  During final writing, derived finmas-report metrics are recomputed by the renderer;
+  provide their expressions and sourced input metrics. This is not a model tool call.
 - Distinguish a proposal, board recommendation, shareholder decision and completed
   transaction. Distinguish observed movement, possible explanation and causal proof.
 - Answer the requested research question. Do not produce a personalized buy/sell
