@@ -1,0 +1,291 @@
+{
+  "created_at_utc": "2026-10-22T08:26:21.617155+00:00",
+  "api_key_configured": true,
+  "requested_model": "deepseek-flash",
+  "configuration": {
+    "config_file": "/home/dantimson/Finn-Anal-Bot/config.yaml",
+    "env_file": "/home/dantimson/Finn-Anal-Bot/.env",
+    "selected_model": "deepseek_flash",
+    "requested_model": "deepseek-flash",
+    "base_url": "https://api.deepseek.com",
+    "model_params": {
+      "thinking": {
+        "type": "disabled"
+      },
+      "temperature": 0.2,
+      "max_tokens": 4096
+    },
+    "timeout_seconds": 60.0,
+    "api_key_configured": true,
+    "web_api_key_configured": true,
+    "missing_key_env": [],
+    "public_timeout_seconds": 15.0,
+    "proxy_mode": "system_environment"
+  },
+  "paid_probes_requested": true,
+  "probes": [
+    {
+      "name": "deepseek_models",
+      "url": "https://api.deepseek.com/models",
+      "method": "GET",
+      "timeout_seconds": 60.0,
+      "http_status": 200,
+      "headers_seconds": 0.374,
+      "request_id": null,
+      "bytes": 802,
+      "state": "ok",
+      "models": [
+        "deepseek-flash",
+        "deepseek-v4-pro"
+      ],
+      "total_seconds": 0.3741
+    },
+    {
+      "name": "moex_history",
+      "url": "https://iss.moex.com/iss/history/engines/stock/markets/shares/boards/TQBR/securities/SBER.json?from=2026-10-19&till=2026-10-20&iss.meta=off",
+      "method": "GET",
+      "timeout_seconds": 15.0,
+      "http_status": 200,
+      "headers_seconds": 0.4578,
+      "request_id": "41816048c75242548cba008ad91c8a15",
+      "bytes": 910,
+      "state": "ok",
+      "rows": 2,
+      "total_seconds": 0.4588
+    },
+    {
+      "name": "cbr_rates",
+      "url": "https://www.cbr.ru/scripts/XML_daily.asp?date_req=20/10/2026",
+      "method": "GET",
+      "timeout_seconds": 15.0,
+      "http_status": 200,
+      "headers_seconds": 0.0825,
+      "request_id": null,
+      "bytes": 9514,
+      "state": "ok",
+      "effective_date": "20.10.2026",
+      "currencies": 54,
+      "total_seconds": 0.0843
+    },
+    {
+      "name": "cbr_keyrate",
+      "url": "https://www.cbr.ru/hd_base/KeyRate/",
+      "method": "GET",
+      "timeout_seconds": 15.0,
+      "http_status": 200,
+      "headers_seconds": 0.2048,
+      "request_id": null,
+      "bytes": 93335,
+      "state": "ok",
+      "content_validation": "HTML envelope only; relevant facts still need parsing",
+      "total_seconds": 0.2247
+    },
+    {
+      "name": "x5_ir",
+      "url": "https://www.x5.ru/ru/investors/financial-and-operational-results/",
+      "method": "GET",
+      "timeout_seconds": 15.0,
+      "http_status": 200,
+      "headers_seconds": 0.994,
+      "request_id": null,
+      "bytes": 588249,
+      "state": "ok",
+      "content_validation": "HTML envelope only; relevant facts still need parsing",
+      "total_seconds": 1.1049
+    },
+    {
+      "name": "magnit_ir",
+      "url": "https://www.magnit.com/ru/shareholders-and-investors/key-figures/",
+      "method": "GET",
+      "timeout_seconds": 15.0,
+      "http_status": 200,
+      "headers_seconds": 2.1849,
+      "request_id": null,
+      "bytes": 52198,
+      "state": "ok",
+      "content_validation": "HTML envelope only; relevant facts still need parsing",
+      "total_seconds": 2.1931
+    },
+    {
+      "name": "sber_ir",
+      "url": "https://www.sberbank.com/investor-relations",
+      "method": "GET",
+      "timeout_seconds": 15.0,
+      "state": "tls_certificate_error",
+      "error": "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: self-signed certificate in certificate chain (_ssl.c:1016)",
+      "error_type": "SSLCertVerificationError",
+      "total_seconds": 2.3729
+    },
+    {
+      "name": "gazprom_news",
+      "url": "https://www.gazprom.ru/press/news/2025/may/article581520/",
+      "method": "GET",
+      "timeout_seconds": 15.0,
+      "state": "tls_certificate_error",
+      "error": "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1016)",
+      "error_type": "SSLCertVerificationError",
+      "total_seconds": 2.4877
+    },
+    {
+      "name": "chat_smoke",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST",
+      "effective_model_params": {
+        "thinking": {
+          "type": "disabled"
+        },
+        "temperature": 0.2,
+        "max_tokens": 32,
+        "model": "deepseek-flash",
+        "stream": false
+      },
+      "timeout_seconds": 60.0,
+      "http_status": 200,
+      "headers_seconds": 0.4001,
+      "request_id": null,
+      "bytes": 454,
+      "state": "ok",
+      "returned_model": "deepseek-flash",
+      "usage": {
+        "prompt_tokens": 11,
+        "completion_tokens": 1,
+        "total_tokens": 12,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 11
+      },
+      "token_accounting": {
+        "prompt_tokens": 11,
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 11,
+        "completion_tokens": 1,
+        "status": "complete",
+        "cache_hit_fraction": 0.0,
+        "issues": []
+      },
+      "finish_reason": "stop",
+      "total_seconds": 1.0217
+    },
+    {
+      "name": "tool_call_generation",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST",
+      "effective_model_params": {
+        "thinking": {
+          "type": "disabled"
+        },
+        "temperature": 0.2,
+        "max_tokens": 128,
+        "model": "deepseek-flash",
+        "stream": false,
+        "tool_choice": {
+          "type": "function",
+          "function": {
+            "name": "add_test"
+          }
+        }
+      },
+      "timeout_seconds": 60.0,
+      "http_status": 200,
+      "headers_seconds": 0.3941,
+      "request_id": null,
+      "bytes": 617,
+      "state": "ok",
+      "returned_model": "deepseek-flash",
+      "usage": {
+        "prompt_tokens": 298,
+        "completion_tokens": 48,
+        "total_tokens": 346,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 170
+      },
+      "token_accounting": {
+        "prompt_tokens": 298,
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 170,
+        "completion_tokens": 48,
+        "status": "complete",
+        "cache_hit_fraction": 0.42953020134228187,
+        "issues": []
+      },
+      "finish_reason": "tool_calls",
+      "total_seconds": 1.066,
+      "tool_arguments_valid": true
+    },
+    {
+      "name": "tool_result_round_trip",
+      "url": "https://api.deepseek.com/chat/completions",
+      "method": "POST",
+      "effective_model_params": {
+        "thinking": {
+          "type": "disabled"
+        },
+        "temperature": 0.2,
+        "max_tokens": 64,
+        "model": "deepseek-flash",
+        "stream": false
+      },
+      "timeout_seconds": 60.0,
+      "http_status": 200,
+      "headers_seconds": 0.3848,
+      "request_id": null,
+      "bytes": 492,
+      "state": "ok",
+      "returned_model": "deepseek-flash",
+      "usage": {
+        "prompt_tokens": 90,
+        "completion_tokens": 13,
+        "total_tokens": 103,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 90
+      },
+      "token_accounting": {
+        "prompt_tokens": 90,
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 90,
+        "completion_tokens": 13,
+        "status": "complete",
+        "cache_hit_fraction": 0.0,
+        "issues": []
+      },
+      "finish_reason": "stop",
+      "total_seconds": 0.9138,
+      "answer_contains_expected_result": true
+    },
+    {
+      "name": "deepseek_search",
+      "url": "https://api.deepseek.com/v1/tools/search",
+      "method": "POST",
+      "timeout_seconds": 60.0,
+      "http_status": 200,
+      "headers_seconds": 0.6488,
+      "request_id": null,
+      "bytes": 2946,
+      "state": "ok",
+      "results": 1,
+      "total_seconds": 0.6489
+    },
+    {
+      "name": "deepseek_fetch",
+      "url": "https://api.deepseek.com/v1/tools/fetch",
+      "method": "POST",
+      "timeout_seconds": 60.0,
+      "http_status": 200,
+      "headers_seconds": 0.3977,
+      "request_id": null,
+      "bytes": 1185,
+      "state": "ok",
+      "content_chars": 778,
+      "total_seconds": 0.3979
+    }
+  ],
+  "limit": "This is a local probe, not evidence of solver quality or provider-internal timings."
+}

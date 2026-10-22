@@ -30,7 +30,7 @@ def main():
     for name, help_text in [("prepare", "Collect common evidence once; Search/Fetch may incur costs"),
                             ("bench", "Repeated comparison on the same tasks")]:
         command = commands.add_parser(name, help=help_text)
-        command.add_argument("--dataset", choices=["rf12", "fsc12", "dev", "both"], default="rf12")
+        command.add_argument("--dataset", choices=["rf12", "fsc12", "dev", "both", "challenge"], default="rf12")
         command.add_argument("--ids", nargs="+", help="Optional task IDs")
         if name == "prepare":
             command.add_argument("--out", type=Path, default=ROOT / "corpora/pilot.json")
