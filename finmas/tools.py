@@ -33,7 +33,7 @@ SCHEMAS = [
                 {"query": TEXT}, ["query"]),
     tool_schema("read", "Read a search source by S-ID, or an HTTP(S) URL. A search snippet alone is not the full page.",
                 {"source": TEXT, "focus": TEXT, "page": {"type": "integer", "minimum": 1}}, ["source"]),
-    tool_schema("market_data", "MOEX daily history, up to 31 days; prices are exchange fields, not investment advice. Specify historical dates.",
+    tool_schema("market_data", "MOEX Russian-listed securities ONLY. US stocks (TSLA, AAPL, AMZN, GS, BA, TSM, etc.) must use search/read for their actual exchange; an empty MOEX lookup does not imply no US trade. Specify dates, max 31 days per call.",
                 {"symbol": TEXT, "start": TEXT, "end": TEXT, "market": {"type": "string", "enum": ["shares", "index", "bonds"]}, "board": TEXT},
                 ["symbol", "start", "end"]),
     tool_schema("cbr_data", "Official CBR FX rates or key rate for one ISO date. FX includes nominal and RUB per currency unit.",
@@ -177,13 +177,29 @@ class Tools:
         if not isinstance(query, str) or not query.strip() or len(query) > 128:
             raise ValueError("Search query must be 1..128 characters")
         if self.corpus is not None:
-            terms = set(re.findall(r"[a-z][a-z0-9.-]+|\w{3,}", query.lower()))
+            # Rank short, specific evidence higher than long pages repeating generic
+            # query words. IDF reduces the influence of terms common to the corpus.
+            from collections import Counter
+            documents = self.corpus["documents"]
+            terms = set(re.findall(r"[a-z][a-z0-9.-]+|\w{3,}", query.casefold()))
+            def tokens(value):
+                return set(re.findall(r"[a-z][a-z0-9.-]+|\w{3,}", value.casefold()))
+            frequency = Counter()
+            for document in documents:
+                frequency.update(tokens(document.get("title", "") + " " + document.get("url", "") + " " + document.get("text", "")) & terms)
             scored = []
-            for document in self.corpus["documents"]:
-                text = (document["title"] + " " + document["url"] + " " + document["text"]).lower()
-                score = sum(min(text.count(term), 5) for term in terms)
-                if score:
-                    scored.append((score, document))
+            for document in documents:
+                title = tokens(document.get("title", "") + " " + document.get("url", ""))
+                body = (document.get("text") or "")[:12000].casefold()
+                body_tokens = tokens(body)
+                matches = terms & (title | body_tokens)
+                if not matches:
+                    continue
+                score = sum((1 + math.log((len(documents) + 1) / (frequency[t] + 1))) *
+                            (6 if t in title else 1) for t in matches)
+                # Prefer query coverage over repeated incidental mentions.
+                score += 3 * len(matches) / max(len(terms), 1)
+                scored.append((score, document))
             documents = [item[1] for item in sorted(scored, key=lambda x: (-x[0], x[1]["url"]))]
         else:
             if not self.client.settings.web_api_key or not self.client.settings.web_base_url:
@@ -320,10 +336,16 @@ class Tools:
         for identifier in [symbol, board or "X"]:
             if not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,30}", identifier):
                 raise ValueError("Invalid exchange identifier")
+        # Do not use MOEX as a proxy for US-listed historical closes.
+        us_listed = {"AAPL", "AMZN", "BA", "GS", "TSLA", "TSM", "MSFT", "NVDA", "GOOGL", "GOOG", "META", "IBM", "JPM", "WMT", "NFLX"}
+        if symbol.upper() in us_listed:
+            raise ValueError("wrong_exchange: US-listed ticker; use search/read for dated primary exchange history, not MOEX")
         start_date, end_date = date.fromisoformat(start), date.fromisoformat(end)
         self.time_policy.check_observation(end)
-        if not 0 <= (end_date - start_date).days <= 30:
-            raise ValueError("History window must be 1..31 days")
+        if (end_date - start_date).days < 0:
+            raise ValueError("History start must be on or before end")
+        if (end_date - start_date).days > 30:
+            raise ValueError("History window exceeds 31 days: split into <=31-day calls; do not silently truncate")
         board = board or {"shares": "TQBR", "index": "SNDX", "bonds": "TQOB"}[market]
         arguments = dict(symbol=symbol.upper(), start=start, end=end, market=market, board=board)
         url = f"https://iss.moex.com/iss/history/engines/stock/markets/{market}/boards/{board}/securities/{symbol.upper()}.json?" + urlencode({"from": start, "till": end, "iss.meta": "off"})

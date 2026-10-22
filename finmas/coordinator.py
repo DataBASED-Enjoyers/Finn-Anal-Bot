@@ -150,7 +150,7 @@ class Coordinator:
                 for p in extra["dependency_results"]:
                     p.pop("report", None)
                     p.pop("handoff", None)
-            instruction = self.catalog.prompt(job["role"]) + "\nOnly address your assignment and owned facts. Use read focus for exact metrics/periods.\n" + self.catalog.handoff
+            instruction = self.catalog.prompt(job["role"]) + "\nOnly address your assignment and owned facts. Use read focus for exact metrics/periods. Keep the handoff concise: at most 4 findings, short citations, no reproduced source paragraphs or article draft.\n" + self.catalog.handoff
             if job["template"] == "writer":
                 instruction += "\n" + self.catalog.report_instruction
             schemas = [s for s in SCHEMAS if s["function"]["name"] in job["allowed_tools"]]
@@ -158,7 +158,7 @@ class Coordinator:
             report = agent(self.client, scoped,
                            user_message(job["goal"], self.as_of, self.language), actor,
                            instruction, job["max_calls"], extra=extra, schemas=schemas, finish_memo=True,
-                           memo_cap=3200 if job["template"] == "writer" else 1600)
+                           memo_cap=3200 if job["template"] == "writer" else 2400)
             with self.tools.lock:
                 records = [{k: r[k] for k in ["name", "arguments", "result"]} for r in self.tools.records
                            if r.get("actor") == actor and r.get("name") in {"calculate", "cbr_data", "market_data"} and "result" in r]

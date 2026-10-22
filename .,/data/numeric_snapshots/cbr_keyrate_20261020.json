@@ -1,7 +1,0 @@
-{
-  "date": "2026-10-20",
-  "key_rate_pct": 14.0,
-  "source_url": "https://www.cbr.ru/hd_base/KeyRate/?UniDbQuery.Posted=True&UniDbQuery.From=20.10.2026&UniDbQuery.To=20.10.2026",
-  "extraction": "HTML table row 20.10.2026 / 14,00",
-  "raw_sha256": "c6adb642fc7ce5c3291c9973dded5c88a401876addd7f5116ba140b970d911f9"
-}

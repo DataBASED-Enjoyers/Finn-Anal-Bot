@@ -203,9 +203,11 @@ class ReportingRuntimeTests(unittest.TestCase):
                 self.assertEqual(len(final_calls),1)
                 self.assertTrue(any('Evidence-linked visual report blocks' in (m.get('content') or '') for m in final_calls[0]['messages']))
 
-    def test_rejected_visuals_mark_run_partial_and_keep_diagnostics(self):
+    def test_rejected_optional_visual_keeps_article_and_diagnostics(self):
         result=self.run_visual('workflow',True)
-        self.assertEqual(result['state'],'partial')
-        self.assertTrue(result['validation']['visuals']['issues'])
-        self.assertIn('S999',result['validation']['unknown_source_ids'])
-        self.assertIn('не прошли проверку',(Path(result['path'])/'article.html').read_text())
+        self.assertEqual(result['state'],'completed')
+        self.assertFalse(result['validation']['visuals']['issues'])
+        self.assertTrue(result['validation']['original_visualization_issues'])
+        self.assertTrue(result['validation']['optional_visualization_repair'])
+        self.assertIn('Вспомогательная визуализация исключена',
+            (Path(result['path'])/'article.md').read_text())

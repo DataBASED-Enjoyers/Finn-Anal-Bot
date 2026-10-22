@@ -12,7 +12,7 @@ from . import __version__
 from .core import Budget, BudgetExceeded, Client, Journal, Limits, utc_now
 from .tools import SCHEMAS, Tools
 from .agents import AgentCatalog
-from .reporting import markdown_with_visuals, visual_validation
+from .reporting import markdown_with_visuals, visual_validation, make_optional_visuals_safe
 
 
 COMMON = """You research companies, markets and financial events using public evidence.
@@ -43,7 +43,7 @@ paragraph. Use specific dates and units. Omit irrelevant sections and speculativ
 accounting explanations outside the question. Do not invent a reason for conflicting
 figures. A simple lookup or multiplication usually needs 80–180 words. Do not expose
 floating-point artifacts, duplicated calculations, or large generic disclaimers.
-Check that the opening answer, tables and formulas agree. Do not append a source
+Check that the opening answer, tables and formulas agree. For simple factual lookups, omit optional finmas-report charts; cite the answer directly. For comparisons, charts are optional and should only be used when periods and units are compatible. Do not append a source
 list: the program will append it. Do not claim the task succeeded or was evaluated.
 Do not imply that correlation proves causality. Missing evidence is an acceptable finding."""
 
@@ -238,7 +238,14 @@ def run_research(settings, question, mode="coordinated", as_of=None, language="r
         error = settings.redact(exc)
         journal.event("run_error", error=error, error_type=type(exc).__name__)
     sources = tools.evidence(include_excluded=True) if tools else []
+    # The article is authoritative; auxiliary visualizations must not invalidate it.
+    original_visuals = visual_validation(report, sources)
+    report, visual_repair = make_optional_visuals_safe(report, sources)
+    if visual_repair:
+        journal.event("optional_visualization_repaired", details=visual_repair)
     validation = validate_citations(report, sources)
+    validation["optional_visualization_repair"] = visual_repair
+    validation["original_visualization_issues"] = original_visuals["issues"]
     final_actor = {"workflow": "workflow", "single": "single", "mas": "analyst", "coordinated": "coordinator"}[mode]
     final_reason = client.final_finish_reasons.get(final_actor) if client else None
     validation["final_finish_reason"] = final_reason

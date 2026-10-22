@@ -1,9 +1,0 @@
-.env
-.env.*
-!.env.example
-config.yaml
-.venv/
-__pycache__/
-*.pyc
-runs/
-corpora/

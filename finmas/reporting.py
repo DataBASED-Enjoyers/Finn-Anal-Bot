@@ -199,6 +199,46 @@ def visual_validation(report, sources):
             "scope": "Structure, registered citations, cutoff, finite values and arithmetic; source support and unit semantics require review."}
 
 
+def make_optional_visuals_safe(report, sources):
+    """Remove invalid optional chart/comparison elements, retaining the narrative.
+
+    A malformed metrics block is dropped with an explicit notice. Never amend
+    source numbers or silently transform a factual assertion.
+    """
+    lines = report.splitlines(keepends=True)
+    replacements = []
+    for token in MarkdownIt().parse(report):
+        if token.type != "fence" or token.info.strip() != FENCE:
+            continue
+        start, end = token.map
+        raw = token.content
+        before = validate_block(raw, sources)
+        if not before["issues"]:
+            continue
+        try:
+            payload = json.loads(raw)
+        except (TypeError, ValueError):
+            payload = None
+        candidate = dict(payload) if isinstance(payload, dict) else None
+        if candidate is not None:
+            candidate["charts"] = []
+            candidate["comparisons"] = []
+            # Optional cards and hero should not spoil otherwise sound figures.
+            candidate["hero"] = None
+            candidate["cards"] = []
+            after = validate_block(json.dumps(candidate, ensure_ascii=False), sources)
+        if candidate is not None and not after["issues"]:
+            replacement = '```' + FENCE + '\n' + json.dumps(candidate, ensure_ascii=False) + '\n```\n'
+            action = "removed_invalid_optional_visual_elements"
+        else:
+            replacement = '> Вспомогательная визуализация исключена: проверка данных или структуры не пройдена.\n'
+            action = "removed_invalid_visual_block"
+        replacements.append((start, end, replacement, {"action": action, "issues": before["issues"]}))
+    for start, end, replacement, _ in reversed(replacements):
+        lines[start:end] = [replacement]
+    return ''.join(lines), [item[3] for item in replacements]
+
+
 def citations(ids):
     return "".join(f'<a class="citation" data-source="{s}" href="#source-{s}">{s}</a>' for s in ids if re.fullmatch(r"S\d+", s))
 
