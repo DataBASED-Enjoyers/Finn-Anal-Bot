@@ -24,6 +24,8 @@ def research_queries(question, max_searches=6):
     for start, end in ranges:
         if 0 <= int(end) - int(start) <= 5:
             years = sorted(set(years) | {str(y) for y in range(int(start), int(end) + 1)})
+    if years and any(term in lower for term in ("рост", "темп", "year-over-year", "yoy")):
+        years = sorted(set(years) | {str(int(min(years)) - 1)})
     if not companies or not years:
         return [re.sub(r"\s+", " ", question).strip()[:128]]
     focus = "чистый долг кредиты аренда МСФО" if "долг" in lower else (
@@ -33,8 +35,57 @@ def research_queries(question, max_searches=6):
     # year-over-year table and are more extractable than large annual reports.
     # Keep the same number of searches and existing tool budgets.
     queries = [f"{company} {year} {focus} годовые финансовые результаты 4 квартал PDF официальный"[:128]
-               for company in companies for year in years]
+               for company in companies for year in reversed(years)]
     return queries[:max_searches]
+
+
+def public_queries(question):
+    """Two bounded query formulations using only the public question."""
+    cleaned = re.sub(r"\([^)]*(?:answer|rounded|round to|decimal)[^)]*\)", "", question, flags=re.I)
+    words = re.findall(r"[\w.$%-]+", cleaned)
+    stop = {"what", "was", "were", "the", "of", "as", "at", "in", "for", "and", "is",
+            "how", "much", "to", "it", "that", "than", "its", "on", "which", "had", "their"}
+    compact = " ".join(w for w in words if w.casefold() not in stop)
+    years = " ".join(dict.fromkeys(re.findall(r"\b(?:19|20)\d{2}\b", question)))
+    # Entity names precede long question wording so a later comparison company
+    # cannot disappear at the API's 128-character boundary. No answer values.
+    names = [n for n in ("GameStop", "Microsoft", "Walmart", "Uber", "Starbucks", "NVIDIA",
+                         "Apple", "Tesla", "Amazon", "Merck", "TSMC", "Boeing", "IBM",
+                         "Goldman Sachs", "Wells Fargo", "Lockheed Martin", "Samsung")
+             if n.casefold() in question.casefold()]
+    prefix = " ".join(names) + " " + years
+    filing = any(t in question.casefold() for t in ("assets", "equity", "expenses", "income", "cash", "facilities", "stores", "cost of sales"))
+    domain = "annual report 10-K" if filing else "historical unadjusted stock prices"
+    context = re.sub(r"\s+", " ", compact).strip()
+    return list(dict.fromkeys([context[:128], (prefix + " " + domain + " " + context)[:128]]))
+
+
+def collect_public_evidence(tools, question, actor="collector"):
+    """Read ranked alternatives after failed fetches; never certify answer coverage."""
+    found, attempted, successful = {}, [], []
+    queries = public_queries(question)
+    for query in queries:
+        outcome = tools.execute("search", {"query": query}, actor)
+        for source in outcome.get("results", []):
+            found[source["id"]] = source
+    years = set(re.findall(r"\b(?:19|20)\d{2}\b", question))
+    def priority(source):
+        host = (urlsplit(source.get("url", "")).hostname or "").lower()
+        heading = source.get("title", "") + " " + source.get("url", "")
+        primary = host == "sec.gov" or host.endswith(".sec.gov") or host.startswith(("investor.", "investors.", "ir."))
+        return (any(y in heading for y in years), primary, _priority(source))
+    for source in sorted(found.values(), key=priority, reverse=True):
+        used = tools.budget.snapshot()
+        if used["read_calls"] >= tools.budget.limits.read_calls or used["tool_calls"] >= tools.budget.limits.tool_calls:
+            break
+        outcome = tools.execute("read", {"source": source["id"]}, actor)
+        attempted.append(source["url"])
+        if not outcome.get("error"):
+            successful.append(source["url"])
+    return {"queries": queries, "discovered": len(found), "read_attempts": len(attempted),
+            "successful_reads": successful,
+            "evidence_status": "partial" if len(successful) < len(attempted) else "collected_unverified",
+            "limitation": "Successful downloads do not establish that all required facts are present; audit content before interpreting frozen scores."}
 
 
 def _priority(source):
@@ -92,7 +143,20 @@ def collect_complex_evidence(tools, question, actor="collector"):
     followed = []
     # Following a landing page immediately avoids exhausting the read budget
     # on low-value search results before inspecting its document links.
-    for source in sorted(found.values(), key=_priority, reverse=True):
+    ranked = sorted(found.values(), key=_priority, reverse=True)
+    # Avoid spending the entire read budget on the first company's releases.
+    buckets = {}
+    for source in ranked:
+        host = (urlsplit(source.get("url", "")).hostname or "").lower()
+        group = next((key for key, (_, domains) in COMPANIES.items()
+                      if any(host == d or host.endswith("." + d) for d in domains)), "other")
+        buckets.setdefault(group, []).append(source)
+    balanced = []
+    while any(buckets.values()):
+        for values in buckets.values():
+            if values:
+                balanced.append(values.pop(0))
+    for source in balanced:
         used = tools.budget.snapshot()
         if used["read_calls"] >= tools.budget.limits.read_calls or used["tool_calls"] >= tools.budget.limits.tool_calls:
             break
@@ -100,7 +164,7 @@ def collect_complex_evidence(tools, question, actor="collector"):
         attempted.append(source["url"])
         if outcome.get("error"):
             continue
-        for url in _official_pdf_links(outcome):
+        for url in _official_pdf_links(outcome)[:1]:
             if url in attempted or url in followed:
                 continue
             used = tools.budget.snapshot()

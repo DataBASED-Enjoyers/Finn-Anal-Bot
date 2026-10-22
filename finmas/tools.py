@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 
 from .core import BudgetExceeded, ProviderError, utc_now
 from .timepolicy import TimePolicy
+from .evidence import focused_excerpt
 
 
 def tool_schema(name, description, properties, required):
@@ -129,7 +130,7 @@ class Tools:
             if replaces_text:
                 if old_level == "search_summary" and strength > old_strength:
                     source["search_summary"] = source["text"]
-                source.update(text=text[:40000], title=title or source["title"])
+                source.update(text=text, title=title or source["title"])
             elif strength < old_strength:
                 metadata.pop("retrieval_level", None)
                 for key in PROVENANCE:
@@ -190,7 +191,7 @@ class Tools:
             scored = []
             for document in documents:
                 title = tokens(document.get("title", "") + " " + document.get("url", ""))
-                body = (document.get("text") or "")[:12000].casefold()
+                body = (document.get("text") or "").casefold()
                 body_tokens = tokens(body)
                 matches = terms & (title | body_tokens)
                 if not matches:
@@ -229,8 +230,15 @@ class Tools:
             except (ValueError, KeyError):
                 continue
             compact = self._compact(source_id)
+            if self.corpus is not None:
+                compact["text"] = focused_excerpt(document.get("text", ""), query, 1600)
             compact["text"] = compact["text"][:1600]
+            with self.lock:
+                seen = self.sources[source_id].setdefault("observed_excerpts", [])
+                if compact["text"] and compact["text"] not in seen:
+                    seen.append(compact["text"])
             results.append(compact)
+        self.journal.write_json("sources.json", list(self.sources.values()))
         return {"results": results, "excluded_after_cutoff": excluded,
                 "retrieval": "frozen_lexical" if self.corpus is not None else "live_deepseek",
                 "date_limit": "Unknown source dates are explicitly marked; day search filters do not prove point-in-time availability"}
@@ -257,11 +265,19 @@ class Tools:
                 raise ValueError("after_cutoff: source publication is later than the cutoff")
             text, title = document["text"], document["title"]
             level = document.get("retrieval_level", "snapshot")
+            if level == "extracted_pdf":
+                # Page markers survive corpus export; no duplicated page array.
+                pieces = re.split(r"(?m)^\[Page \d+\]\n", text)
+                if len(pieces) > 1:
+                    pages = pieces[1:]
         elif urlsplit(url).path.lower().endswith(".pdf"):
             from pypdf import PdfReader
             raw = self.client.request(url, kind="public_binary", actor=_actor)
             reader = PdfReader(BytesIO(raw))
-            pages = [(p.extract_text() or "")[:20000] for p in reader.pages[:40]]
+            pages = []
+            for pdf_page in reader.pages:
+                self.budget.remaining_seconds()
+                pages.append(pdf_page.extract_text() or "")
             if not any(body.strip() for body in pages):
                 raise ValueError("pdf_no_extractable_text: OCR is not available")
             text = "\n\n".join(f"[Page {i+1}]\n{body}" for i, body in enumerate(pages))
@@ -269,8 +285,27 @@ class Tools:
         else:
             if not self.client.settings.web_api_key:
                 raise ValueError("Web API key missing")
-            data = self.client.request(self.client.settings.web_base_url + "/v1/tools/fetch", {"url": url},
-                                       self.client.settings.web_api_key, "fetch", _actor)
+            try:
+                data = self.client.request(self.client.settings.web_base_url + "/v1/tools/fetch", {"url": url},
+                                           self.client.settings.web_api_key, "fetch", _actor)
+            except ProviderError as error:
+                if error.status not in {403, 404}:
+                    raise
+                # A Fetch API 404 does not establish that the target URL is dead.
+                # Try a direct GET once, with the same proxy/CA/budget settings.
+                self.journal.event("read_fallback", actor=_actor, url=url,
+                    backend="direct_html", previous_http_status=error.status)
+                body = self.client.request(url, kind="public", actor=_actor, retry=False)
+                from bs4 import BeautifulSoup
+                page_body = BeautifulSoup(body, "html.parser")
+                for node in page_body.select("script,style,nav,header,footer,noscript"):
+                    node.decompose()
+                title = page_body.title.get_text(" ", strip=True) if page_body.title else url
+                for table in page_body.find_all("table"):
+                    rows = [" | ".join(cell.get_text(" ", strip=True) for cell in row.find_all(["th", "td"], recursive=False))
+                            for row in table.find_all("tr")]
+                    table.replace_with("\n" + "\n".join(row for row in rows if row) + "\n")
+                data = {"title": title, "content": page_body.get_text("\n", strip=True)}
             text, title = data.get("content"), data.get("title") or url
             if not isinstance(text, str) or not text.strip():
                 raise ValueError("empty_content")
@@ -292,16 +327,10 @@ class Tools:
         excerpt = text
         if page is not None:
             if pages is None or page > len(pages):
-                raise ValueError("Requested page is outside the extracted PDF pages (at most 40)")
+                raise ValueError("Requested page is outside the extracted PDF pages; total=" + str(len(pages) if pages else 0))
             excerpt = f"[Page {page}]\n" + pages[page-1]
         if focus:
-            terms = set(re.findall(r"[a-z][a-z0-9.-]+|\w{3,}", focus.lower()))
-            paragraphs = [excerpt[i:i+1500] for i in range(0, len(excerpt), 1200)]
-            # Keep contiguous local context, not only isolated matched numbers.
-            scored = [(sum(min(p.lower().count(t), 3) for t in terms), i, p) for i, p in enumerate(paragraphs)]
-            selected = sorted((s for s in scored if s[0]), key=lambda s: (-s[0], s[1]))[:4]
-            if selected:
-                excerpt = "\n\n".join(p for _, _, p in sorted(selected, key=lambda s: s[1]))
+            excerpt = focused_excerpt(excerpt, focus, self.budget.limits.tool_text_chars)
         excerpt = excerpt[:self.budget.limits.tool_text_chars]
         with self.lock:
             record = self.sources[source_id]

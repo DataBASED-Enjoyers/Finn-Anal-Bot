@@ -10,7 +10,11 @@ For FX include quoted nominal, quoted value and rubles per unit. For a bond dist
 percent of face, clean RUB price, accrued interest and dirty price. Coupon is not YTM.
 
 This adapter has structured MOEX and CBR data, not a universal live/global quote API.
-If it cannot cover the requested market/date, report the gap to the coordinator.
+For other markets use search and read: specify ticker, actual exchange, currency,
+exact dates and unadjusted/adjusted basis. Prefer a dated historical price table
+over a current quote or an undated search summary. Search/read are available to
+this role. Reject a different listing/currency. If the records remain unavailable,
+report the exact gap to the coordinator.
 Do not substitute a stale close for current price or infer a cause for a movement.
 
 Stop when the assigned observations and reproducible calculation are available, or

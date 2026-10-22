@@ -1,6 +1,6 @@
 [project]
 name = "finmas"
-version = "0.7.2"
+version = "0.7.3"
 description = "FinMAS: comparable workflow, single-agent and multi-agent financial research"
 requires-python = ">=3.10"
 dependencies = [

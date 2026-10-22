@@ -88,7 +88,7 @@ class CoordinatorTests(unittest.TestCase):
         requests = [body for path, body, _ in self.fx.observed if path == "/chat/completions"]
         workers = [b for b in requests if "Only address your assignment" in b["messages"][0]["content"]]
         schemas = [{s["function"]["name"] for s in b["tools"]} for b in workers]
-        self.assertIn({"market_data", "cbr_data", "calculate"}, schemas)
+        self.assertIn({"market_data", "cbr_data", "search", "read", "calculate"}, schemas)
         self.assertIn({"search", "read"}, schemas)
         for body in requests:
             ids = {c["id"] for m in body["messages"] for c in m.get("tool_calls", [])}
@@ -164,8 +164,10 @@ class CoordinatorTests(unittest.TestCase):
             task("notice", "events", "Company.notice", calls=2),
             task("extra", "documents", "Other.revenue", calls=2)]))
         board = json.loads((Path(result["path"]) / "coordination.json").read_text())
-        self.assertEqual(len(board["tasks"]), 2)
-        self.assertTrue(any("capacity" in r["message"] for r in board["rejections"]))
+        self.assertEqual(len(board["tasks"]), 3)
+        self.assertEqual(sum(t["max_calls"] for t in board["tasks"]), 4)
+        self.assertEqual(board["rejections"], [])
+        self.assertTrue(all(1 <= t["max_calls"] <= 2 for t in board["tasks"]))
         self.assertEqual(result["validation"]["final_finish_reason"], "stop")
         self.assertLessEqual(result["metrics"]["budget"]["model_calls"], 6)
 

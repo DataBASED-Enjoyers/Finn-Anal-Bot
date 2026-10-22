@@ -17,3 +17,6 @@ Do not repeat long source excerpts. Preserve numbers/units/periods and distingui
 absence of evidence from evidence of absence. Writer may add draft_markdown.
 The runtime adds original source links and structural validation; it does not prove
 that your claims are factually supported. Missing information is a valid result.
+Put an unavailable value in missing_evidence, not in an uncited factual finding.
+For a supported calculation preserve the actual inputs, expression, units and
+source IDs; for percentages use (current / previous - 1) * 100.

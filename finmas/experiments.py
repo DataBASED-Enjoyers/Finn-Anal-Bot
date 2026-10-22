@@ -13,9 +13,10 @@ from urllib.parse import urlencode
 from finmas_config import ROOT
 from .core import Budget, Client, Journal, Limits, utc_now
 from .pipeline import ARTICLE_CSS, fixed_retrieval, run_research
-from .collection import collect_complex_evidence
+from .collection import collect_complex_evidence, collect_public_evidence
 from .tools import Tools
 from .reporting import markdown_with_visuals
+from .evidence import evidence_view
 
 
 DATASETS = {"rf12": "rf12", "fsc12": "fsc12", "dev": "fsc_dev4", "challenge": "challenge4"}
@@ -65,10 +66,11 @@ def prepare_corpus(settings, dataset, ids, destination, runs_root):
     destination = Path(destination)
     if destination.exists():
         raise ValueError("Corpus exists; choose another filename to preserve the frozen version")
-    combined = {"schema": 1, "created_at": utc_now(), "documents": [], "structured_records": [] if dataset == "challenge" else seeded_numeric_records(),
+    combined = {"schema": 1, "created_at": utc_now(), "documents": [], "structured_records": seeded_numeric_records() if dataset in {"rf12", "both"} else [],
                 "collection_errors": [], "task_ids": [], "collection_run_ids": [],
+                "collection_health": [],
                 "known_collection_cost_usd": 0, "collection_cost_complete": True,
-                "policy": ("Challenge: deterministic public-question multi-search, primary-source-first reads; no private/gold or unrelated numeric seeds." if dataset == "challenge" else "Fixed question search and first 3 reads. No private/gold. Lexical search over common evidence. Raw public numeric seed captures included.")}
+                "policy": "v0.7.3 public-question collection; full extracted text; no private/gold. Challenge: multi-year/company queries; FSC: two queries and ranked alternative reads. RF keeps its fixed collector. Coverage remains unverified."}
     documents = {}
     # The same raw numeric captures are searchable/readable by the workflow,
     # not exclusively available through the agents' structured tools.
@@ -90,6 +92,9 @@ def prepare_corpus(settings, dataset, ids, destination, runs_root):
         if dataset == "challenge":
             collection_plan = collect_complex_evidence(tools, task["question"], "collector")
             journal.write_json("collection_plan.json", collection_plan)
+        elif task["id"].startswith("fsc_"):
+            collection_plan = collect_public_evidence(tools, task["question"], "collector")
+            journal.write_json("collection_plan.json", collection_plan)
         else:
             fixed_retrieval(tools, task["question"], "collector")
         if task["id"].startswith("RF") and any(term in task["question"].lower() for term in ("ставк", "курс", "доллар")):
@@ -103,12 +108,18 @@ def prepare_corpus(settings, dataset, ids, destination, runs_root):
         combined["documents"] = sorted(documents.values(), key=lambda d: d["url"])
         combined["structured_records"] += exported["structured_records"]
         combined["collection_errors"] += exported["collection_errors"]
+        levels = [s.get("retrieval_level") for s in exported["documents"]]
+        health = {"task_id": task["id"], "evidence_status": "partial" if tools.errors else "collected_unverified",
+                  "downloaded_documents": sum(level in {"full_page", "extracted_pdf"} for level in levels),
+                  "search_only_documents": sum(level == "search_summary" for level in levels),
+                  "errors": len(tools.errors), "answer_coverage": "not_verified"}
+        combined["collection_health"].append(health)
         combined["task_ids"].append(task["id"])
         combined["collection_run_ids"].append(journal.run_id)
         collection_metrics = client.metrics()
         combined["known_collection_cost_usd"] += collection_metrics["known_cost_usd"]
         combined["collection_cost_complete"] &= collection_metrics["cost_usd"] is not None
-        journal.finish(state="completed", metrics=collection_metrics, sources=len(tools.sources))
+        journal.finish(state="completed", metrics=collection_metrics, sources=len(tools.sources), collection_health=health)
         write_json(destination, combined)
         print(f"Corpus: {task['id']} · {len(documents)} documents · {len(tools.errors)} errors", flush=True)
     return {"path": str(destination), "sha256": hashlib.sha256(destination.read_bytes()).hexdigest(), "documents": len(documents)}
@@ -284,12 +295,11 @@ def evaluate_batch(settings, batch_path, runs_root, force=False):
         from .timepolicy import TimePolicy
         policy = TimePolicy(run["as_of"])
         cited = [s for s in sources if s["id"] in cited_ids]
-        per_source = min(6000, 60000 // max(1, len(cited)))
         evidence = []
-        for source in cited:
-            text = "\n\n".join(source.get("observed_excerpts", [])) or source["text"]
-            evidence.append({"id": source["id"], "url": source["url"], "text": text[:per_source],
-                "text_is_truncated": len(text) > per_source, "retrieval_level": source.get("retrieval_level"),
+        for source in evidence_view(cited, run["question"], total_chars=60000,
+                                    per_source_chars=6000, observed_only=True):
+            evidence.append({"id": source["id"], "url": source["url"], "text": source["text"],
+                "text_is_truncated": source["text_is_truncated"], "retrieval_level": source.get("retrieval_level"),
                 **policy.assess(source)})
         evaluation = Journal(Path(runs_root) / "evaluations", settings, {"kind": "blind_evaluation", "solver_run_id": item["run_id"]})
         client = Client(settings, Budget(Limits()), evaluation)
@@ -319,7 +329,7 @@ If supplied excerpts are truncated or conflicting, do not claim complete support
                 "question": run["question"], "as_of": run["as_of"], "reference_rubric": gold,
                 "student_answer": markdown_with_visuals((run_dir / "draft.md").read_text(encoding="utf-8"), sources),
                 "cited_evidence": evidence}, ensure_ascii=False)}],
-                actor="judge", final=True, output_cap=2000)
+                actor="judge", final=True, output_cap=3500 if challenge else 2000)
             if client.final_finish_reasons.get("judge") != "stop":
                 raise ValueError("Judge response did not finish normally: " + str(client.final_finish_reasons.get("judge")))
             content = message.get("content", "").strip()
@@ -342,6 +352,7 @@ If supplied excerpts are truncated or conflicting, do not claim complete support
             grade = {"status": "grading_failed", "passed": None, "error": settings.redact(error)}
         metrics = client.metrics()
         grade.update(evaluation_run_id=evaluation.run_id, rubric_version="challenge_criteria_v1" if challenge else "whole_answer_v2",
+                     evidence_policy="observed_focus_v1",
                      judge_prompt_sha256=hashlib.sha256(system.encode()).hexdigest(),
                      cited_source_ids_supplied=[s["id"] for s in evidence],
                      cost_usd=metrics["cost_usd"], known_cost_usd=metrics["known_cost_usd"])
@@ -372,6 +383,8 @@ def write_summary(batch, directory, runs_root):
         misses = sum(r["metrics"].get("valid_cache_miss_tokens", 0) for r, _ in values)
         known, correct = sum(x is not None for x in outcomes), sum(x is True for x in outcomes)
         rows.append({"mode": mode, "runs": n, "execution_completed": sum(r["state"] == "completed" for r, _ in values),
+            "mean_score_100": statistics.mean(g["score_100"] for _, g in values if "score_100" in g) if any("score_100" in g for _, g in values) else None,
+            "score_100_coverage": sum("score_100" in g for _, g in values) / n,
             "quality_coverage": known / n, "quality_pass_rate": correct / n if known == n else None,
             "quality_pass_rate_bounds": [correct / n, (correct + n - known) / n],
             "mean_seconds": statistics.mean(durations), "stdev_seconds": statistics.stdev(durations) if n > 1 else None,
@@ -384,7 +397,7 @@ def write_summary(batch, directory, runs_root):
             "known_weighted_cache_hit_fraction": hits / (hits + misses) if hits + misses else None,
             "known_total_judge_cost_usd": sum(g["known_all_evaluation_cost_usd"] for _, g in values)})
     write_json(directory / "summary.json", {"batch_id": batch["id"], "planned_runs": len(batch["plan"]), "finished_runs": len(batch["results"]), "rows": rows})
-    columns = ["mode", "runs", "execution_completed", "quality_coverage", "quality_pass_rate", "mean_seconds", "mean_cost_usd", "known_weighted_cache_hit_fraction"]
+    columns = ["mode", "runs", "execution_completed", "quality_coverage", "quality_pass_rate", "mean_score_100", "mean_seconds", "mean_cost_usd", "known_weighted_cache_hit_fraction"]
     body = "<h1>FinMAS · сравнение</h1><p>Одинаковые максимальные бюджеты. Качество — отдельный слепой оценщик; до оценки unknown. Стоимость — фиксированный тариф.</p><table><tr>" + "".join("<th>" + html.escape(c) + "</th>" for c in columns) + "</tr>"
     for row in rows:
         body += "<tr>" + "".join("<td>" + html.escape(f"{row[c]:.4f}" if isinstance(row[c], float) else str(row[c])) + "</td>" for c in columns) + "</tr>"

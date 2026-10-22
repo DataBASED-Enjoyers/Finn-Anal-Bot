@@ -11,7 +11,7 @@ roles:
     title: Котировки и макроданные
     description: Official exchange/CBR records, instrument identity, dates, prices and returns.
     prompt: quotes.md
-    tools: [market_data, cbr_data, calculate]
+    tools: [market_data, cbr_data, search, read, calculate]
   news:
     title: Новости и события
     description: Dated announcements for one entity and a bounded publication window.

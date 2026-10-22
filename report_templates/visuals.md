@@ -80,3 +80,10 @@ Rules:
 Follow the block with interpretation, evidence chronology and limitations only when
 useful. Keep the whole final answer within the output budget; prefer fewer supported
 metrics over a large unfinished block. Never append a fabricated bibliography.
+Numerical contract: a formula producing a percentage must multiply a ratio by
+100: (current / previous - 1) * 100. Percentage-point gaps subtract these
+percentage-valued metrics directly. Never label a raw 0.188 ratio as 0.188%.
+The narrative, headline, comparison and chart must use the same calculated values.
+For multi-year growth collect the preceding base year as well. Missing inputs
+must remain missing; do not infer them from rounded published growth rates.
+

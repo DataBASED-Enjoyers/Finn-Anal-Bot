@@ -1,27 +1,29 @@
 """A bounded supervisor with explicit assignments and a shared evidence board."""
 from concurrent.futures import ThreadPoolExecutor
 import json
+import hashlib
 import re
 import threading
 
 from .core import BudgetExceeded
 from .tools import SCHEMAS, tool_schema
+from .evidence import evidence_view
 
 
 from .agents import AgentCatalog, build_handoff
 
 
 def delegate_schema(catalog):
-    return tool_schema("delegate_research", "Create one instance of an agent template for a scoped task. Independent calls run in parallel; dependencies pass sourced handoffs. All instances share the global budget.", {
-        "task_id": {"type": "string"},
+    return tool_schema("delegate_research", "Delegate ONE bounded branch. Keep goal <=400 characters; shared question/cutoff are supplied automatically. Emit independent branches together. Runtime assigns IDs/quotas if omitted and preserves the final call.", {
+        "task_id": {"type": "string", "description": "Optional short ID for dependencies, e.g. x5-2025. Runtime normalizes punctuation."},
         "role": {"type": "string", "enum": list(catalog.roles) + list(catalog.aliases)},
-        "goal": {"type": "string"},
+        "goal": {"type": "string", "description": "Entity, period, requested inputs and definitions only. <=400 characters; do not repeat the user question or general instructions."},
         "owns": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 6},
-        "max_calls": {"type": "integer", "minimum": 1, "maximum": catalog.execution["max_worker_calls"]},
+        "max_calls": {"type": "integer", "minimum": 1, "maximum": catalog.execution["max_worker_calls"], "description": "Optional desired calls (default 3); runtime fairly allocates available capacity."},
         "depends_on": {"type": "array", "items": {"type": "string"}},
         "verification_of": {"type": "string"},
         "reason": {"type": "string"},
-    }, ["task_id", "role", "goal", "owns", "max_calls", "reason"])
+    }, ["role", "goal", "owns"])
 
 
 class ScopedTools:
@@ -55,6 +57,7 @@ class Coordinator:
         self.as_of, self.language, self.ablation = as_of, language, ablation
         self.catalog = getattr(client, "agent_catalog", None) or AgentCatalog()
         self.jobs, self.owners, self.rejections = {}, {}, []
+        self.task_aliases = {}
         self.lock = threading.RLock()
 
     def board(self, include_reports=False, report_limit=None):
@@ -84,19 +87,29 @@ class Coordinator:
         self.client.journal.event("assignment_rejected", actor="coordinator", **result)
         return result
 
+    def task_id(self, value):
+        """Punctuation is a transport detail, not a failed research assignment."""
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("task_id must be a nonempty string when supplied")
+        if value in self.task_aliases:
+            return self.task_aliases[value]
+        normalized = re.sub(r"[^A-Za-z0-9_-]+", "-", value).strip("-_") or "task"
+        if len(normalized) > 32 or normalized in self.task_aliases.values():
+            normalized = normalized[:23] + "-" + hashlib.sha256(value.encode()).hexdigest()[:8]
+        self.task_aliases[value] = normalized
+        return normalized
+
     def register(self, args, all_ids, capacity):
         if not isinstance(args, dict):
             raise ValueError("Assignment must be an object")
-        identifier, role = args.get("task_id"), args.get("role")
-        if not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", identifier):
-            raise ValueError("task_id must be 1..32 letters/digits/dashes")
+        identifier, role = self.task_id(args.get("task_id", "task-" + str(len(self.jobs) + 1))), args.get("role")
         if identifier in self.jobs or len(self.jobs) >= self.catalog.execution["max_tasks"]:
             raise ValueError("task_id already exists or task limit reached")
         spec = self.catalog.spec(role)
         template = self.catalog.resolve(role)
         if self.ablation == "no-events" and template == "news":
             raise ValueError("Role is unavailable")
-        goal, reason = args.get("goal"), args.get("reason")
+        goal, reason = args.get("goal"), args.get("reason", "Scoped evidence branch")
         if not isinstance(goal, str) or not 1 <= len(goal) <= 1400 or not isinstance(reason, str) or not 1 <= len(reason) <= 600:
             raise ValueError("A bounded goal and concrete reason are required")
         owns, dependencies = args.get("owns"), args.get("depends_on", [])
@@ -105,9 +118,14 @@ class Coordinator:
         owns = list(dict.fromkeys(k.strip().casefold() for k in owns))
         if not all(owns):
             raise ValueError("Empty fact key")
-        if not isinstance(dependencies, list) or not all(isinstance(k, str) and k in all_ids and k != identifier for k in dependencies):
+        if not isinstance(dependencies, list) or not all(isinstance(k, str) for k in dependencies):
+            raise ValueError("Dependencies must be task IDs")
+        dependencies = [k if k in all_ids else self.task_id(k) for k in dependencies]
+        if not all(k in all_ids and k != identifier for k in dependencies):
             raise ValueError("Unknown or self dependency")
         verified = args.get("verification_of")
+        if verified:
+            verified = verified if verified in all_ids else self.task_id(verified)
         if spec.get("requires_dependencies") and not dependencies:
             raise ValueError("This analysis/writing/checking role needs explicit dependencies")
         if template == "verification":
@@ -118,7 +136,7 @@ class Coordinator:
                 raise ValueError("Verification must check facts owned by the named existing/earlier task")
         elif verified or any(k in self.owners for k in owns):
             raise ValueError("Fact already has an owner; use an explicit dependent verification")
-        quota = args.get("max_calls")
+        quota = args.get("max_calls", 3)
         if type(quota) is not int or not 1 <= quota <= self.catalog.execution["max_worker_calls"] or quota > capacity:
             raise ValueError("Worker call quota exceeds remaining shared capacity")
         job = {"task_id": identifier, "role": role, "goal": goal, "owns": owns,
@@ -143,6 +161,7 @@ class Coordinator:
             if any(p["status"] != "completed" for p in dependencies):
                 raise ValueError("Dependency did not complete")
             extra = {"owned_facts": job["owns"], "reason": job["reason"],
+                     "research_question": self.user,
                      "dependency_results": [self.job_result(p) for p in dependencies],
                      "known_sources": [{k: s.get(k) for k in ["id", "title", "retrieval_level"]}
                                        for s in self.tools.evidence()]}
@@ -150,7 +169,7 @@ class Coordinator:
                 for p in extra["dependency_results"]:
                     p.pop("report", None)
                     p.pop("handoff", None)
-            instruction = self.catalog.prompt(job["role"]) + "\nOnly address your assignment and owned facts. Use read focus for exact metrics/periods. Keep the handoff concise: at most 4 findings, short citations, no reproduced source paragraphs or article draft.\n" + self.catalog.handoff
+            instruction = self.catalog.prompt(job["role"]) + "\nOnly address your assignment and owned facts; the research_question is context, not a second assignment. Use read focus for exact metrics/periods. Keep the handoff concise: at most 6 findings, short citations, no reproduced source paragraphs or article draft.\n" + self.catalog.handoff
             if job["template"] == "writer":
                 instruction += "\n" + self.catalog.report_instruction
             schemas = [s for s in SCHEMAS if s["function"]["name"] in job["allowed_tools"]]
@@ -212,14 +231,40 @@ class Coordinator:
                 parsed.append((call, name, args))
             except (KeyError, ValueError, TypeError) as error:
                 results[call.get("id")] = self.reject(call, error)
-        all_ids = set(self.jobs) | {args.get("task_id") for _, name, args in parsed
-                                  if name == "delegate_research" and isinstance(args, dict) and isinstance(args.get("task_id"), str)}
+        for call, name, args in parsed:
+            if name == "delegate_research" and isinstance(args, dict):
+                args.setdefault("task_id", "task-" + call["id"])
+        all_ids = set(self.jobs) | {self.task_id(args["task_id"]) for _, name, args in parsed
+                                  if name == "delegate_research" and isinstance(args, dict)
+                                  and isinstance(args.get("task_id"), str) and args["task_id"].strip()}
         capacity = self.client.budget.limits.model_calls - self.client.budget.snapshot()["model_calls"] - 1
+        delegates = [(call, args) for call, name, args in parsed if name == "delegate_research"
+                     and isinstance(args, dict) and type(args.get("max_calls", 3)) is int
+                     and 1 <= args.get("max_calls", 3) <= self.catalog.execution["max_worker_calls"]]
+        # Reserve one review turn when doing so still leaves two calls per
+        # research worker. Never raise the common episode budget.
+        review_reserve = int(bool(delegates) and capacity >= sum(min(2, a.get("max_calls", 3)) for _, a in delegates) + 1)
+        available = max(0, capacity - review_reserve)
+        quotas = {call["id"]: 0 for call, _ in delegates}
+        while available and any(quotas[c["id"]] < a.get("max_calls", 3) for c, a in delegates):
+            for call, args in delegates:
+                if available and quotas[call["id"]] < args.get("max_calls", 3):
+                    quotas[call["id"]] += 1
+                    available -= 1
         for call, name, args in parsed:
             if name != "delegate_research":
                 public.append((call, name, args))
                 continue
             try:
+                if call["id"] in quotas:
+                    requested = args.get("max_calls", 3)
+                    allocated = quotas[call["id"]]
+                    if allocated < 1:
+                        raise ValueError("No worker capacity remains; use existing evidence for the final answer")
+                    if requested != allocated:
+                        self.client.journal.event("assignment_quota_adjusted", actor="coordinator",
+                            task_id=args.get("task_id"), requested_calls=requested, allocated_calls=allocated)
+                    args = {**args, "max_calls": allocated}
                 job = self.register(args, all_ids, capacity)
                 capacity -= job["max_calls"]
                 pending[job["task_id"]] = (call, job)
@@ -248,14 +293,12 @@ class Coordinator:
                  "content": json.dumps(results[call["id"]], ensure_ascii=False)} for call in calls]
 
     def context(self):
-        evidence, remaining = [], 16000
-        for source in self.tools.evidence():
-            item = source.copy()
-            text = item.get("text", "")
-            item["text"] = text[:min(2400, remaining)]
-            remaining -= len(item["text"])
-            item["text_is_truncated"] = item.get("text_is_truncated", False) or len(item["text"]) < len(text)
-            evidence.append(item)
+        board = self.board(include_reports=self.ablation != "no-messages", report_limit=2400)
+        preferred = {s for job in self.jobs.values() for s in job.get("source_ids", [])}
+        with self.tools.lock:
+            sources = [s.copy() for s in self.tools.sources.values()
+                       if s.get("temporal_status") != "after_cutoff"]
+        evidence = evidence_view(sources, self.user, preferred_ids=preferred)
         structured, remaining = [], 6000
         with self.tools.lock:
             records = list(self.tools.records)
@@ -268,9 +311,11 @@ class Coordinator:
             if excerpt:
                 structured.append({"tool": record["name"], "arguments": record["arguments"],
                                    "result_json_excerpt": excerpt, "is_truncated": len(excerpt) < len(raw)})
-        return {"coordination": self.board(include_reports=self.ablation != "no-messages", report_limit=2400),
+        self.client.journal.write_json("evidence_context.json", {"evidence_text_limit_chars": 24000,
+            "sources": [{"id": s["id"], "chars": len(s["text"]), "truncated": s["text_is_truncated"]} for s in evidence]})
+        return {"coordination": board,
                 "evidence": evidence, "retrieval_errors": self.tools.errors,
-                "shared_structured_results": structured, "evidence_text_limit_chars": 16000}
+                "shared_structured_results": structured, "evidence_text_limit_chars": 24000}
 
     def run(self):
         from .pipeline import COMMON, FINAL
@@ -287,7 +332,7 @@ class Coordinator:
                 "remaining_tool_calls": self.client.budget.limits.tool_calls - self.client.budget.snapshot()["tool_calls"],
                 "board": self.board(), "instruction": "Review completed assignments and gaps. Delegate only if capacity remains. A final writing call is reserved."}, ensure_ascii=False)})
             try:
-                message = self.client.chat(messages, tools=schemas, actor="coordinator", output_cap=1200)
+                message = self.client.chat(messages, tools=schemas, actor="coordinator", output_cap=2400)
             except BudgetExceeded:
                 break
             messages.append(message)

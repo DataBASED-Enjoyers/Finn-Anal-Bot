@@ -14,9 +14,11 @@ Plan by evidence, entities and dependencies:
    For price-plus-events use quotes and news. For annual financial comparison use
    company-specific reports instances, then fundamental only if interpretation adds
    value. Do not send the entire user question to every worker.
-4. Each assignment states entity, exact goal, date/window, units/definitions, expected
-   output, owned fact keys and why a separate worker is useful. Use stable names like
-   x5.revenue.fy2025 or magnit.news.2026-10-14_2026-10-20.
+4. Keep each goal under 400 characters: entity, period, requested facts and a
+   definition caveat. The runtime supplies the full question and cutoff separately.
+   Use short task IDs like x5-2025 or magnit-2025 (or omit task_id); dotted keys like
+   x5.revenue.fy2025 are for owns. Keep owns to 1–6 grouped fact keys. Omit reason
+   and max_calls unless needed; default desired quota is three calls.
 5. One collecting task owns each fact key. Do not collect it again under another
    name. Shared sources are allowed; repeated collection of the same fact is not.
    A verification task needs verification_of, a dependency on the earlier owner,
@@ -26,7 +28,8 @@ Plan by evidence, entities and dependencies:
    they must reuse underlying facts instead of claiming ownership of them again.
 7. Default research quota is three calls: search, read, sourced handoff. With only
    two calls available the worker has one acquisition turn and one summary turn;
-   acknowledge weaker coverage. A one-call calculator/analysis task may be enough
+   acknowledge weaker coverage. The runtime fairly clips requested quotas to the
+   remaining capacity and reports the allocated max_calls. A one-call calculator/analysis task may be enough
    when all inputs are already in its dependencies. Never promise quotas exceeding
    worker_call_capacity_after_this_turn. Leave room for synthesis and useful review.
 
