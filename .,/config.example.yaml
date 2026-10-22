@@ -1,0 +1,65 @@
+# doctor --init creates config.yaml once; subsequent releases preserve it.
+default_model: deepseek_flash
+
+models:
+  deepseek_flash:
+    provider: openai_compatible
+    base_url: https://api.deepseek.com
+    api_key: "${DEEPSEEK_API_KEY}"
+    model: deepseek-flash
+    timeout_seconds: 60
+    params:
+      thinking:
+        type: disabled
+      temperature: 0.2
+      max_tokens: 4096
+
+  deepseek_proxy:
+    provider: openai_compatible
+    base_url: "${DEEPSEEK_PROXY_BASE_URL}"
+    api_key: "${DEEPSEEK_PROXY_API_KEY}"
+    model: "${DEEPSEEK_PROXY_MODEL:-deepseek-flash}"
+    timeout_seconds: 60
+    params:
+      thinking:
+        type: disabled
+      temperature: 0.2
+      max_tokens: 4096
+
+# Search/Fetch have their own endpoint and key.
+# Selecting a proxy model does not send that proxy's key to the official API.
+web:
+  provider: deepseek
+  base_url: https://api.deepseek.com
+  api_key: "${DEEPSEEK_API_KEY}"
+
+network:
+  ca_file: "${SSL_CERT_FILE:-}"
+  public_timeout_seconds: 20
+  use_env_proxy: true
+  proxy_url: "${FINMAS_PROXY_URL:-}"
+
+# Applied to the entire episode, including all MAS roles. v0.6 defaults allow
+# two workers to search, read, summarize, followed by review and final writing.
+# Existing config.yaml is preserved, including an explicitly configured 6-call cap.
+runtime:
+  limits:
+    model_calls: 10
+    model_http_attempts: 12
+    tool_calls: 18
+    search_calls: 6
+    read_calls: 8
+    tool_http_attempts: 24
+    output_tokens: 12000
+    episode_seconds: 240
+    tool_text_chars: 7000
+
+# Standard comparison tariff, USD. An estimate, not an invoice.
+# DeepSeek Flash peak rates, verified 2026-10-21; direct Search/Fetch REST.
+# Adjust for another provider. Model/context cache is controlled by DeepSeek.
+pricing:
+  input_cache_hit_per_million_usd: 0.006
+  input_cache_miss_per_million_usd: 0.3
+  output_per_million_usd: 1.2
+  search_per_success_usd: 0.00075
+  fetch_per_success_usd: 0.00075

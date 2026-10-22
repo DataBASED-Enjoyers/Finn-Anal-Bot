@@ -1,0 +1,47 @@
+{
+  "dataset": "FinSearchComp",
+  "revision": "55b6393fcf3c8f749ba5a69a70b20d4ef6f67caf",
+  "source_url": "https://raw.githubusercontent.com/randomtutu/FinSearchComp/55b6393fcf3c8f749ba5a69a70b20d4ef6f67caf/data/finsearchcomp_data.json",
+  "license": "CC-BY-4.0",
+  "source_sha256": "74d0bf72a9a2b0854c65dc2130adafccacd697624feb1fe1962d4b845584f52a",
+  "source_bytes": 3311348,
+  "source_rows": 337,
+  "source_scope": "Global only",
+  "upstream_sha256": "6437a6dae907ec81002bd817dafc26c3e46e6b6edfde700f22645b1e2aa208c4",
+  "upstream_rows": 635,
+  "excluded_greater_china_rows": 298,
+  "seed": "finmas-pilot-2026-10-21",
+  "eligible_counts": {
+    "Simple_Historical_Lookup(Global)": 24,
+    "Complex_Historical_Investigation(Global)": 14
+  },
+  "rules": {
+    "T2": "Global; company whitelist regex; sort by sha256(seed|prompt_id); take 8 test + next 2 dev",
+    "T3": "Global; same company regex; len(prompt)<=450; exclude regex; same sort; 4 test + next 2 dev",
+    "company_regex": "\\b(Microsoft|Walmart|Uber|GameStop|Apple|AAPL|MSFT|Amazon|AMZN|NVIDIA|NVDA|Meta|Tesla|TSLA|Starbucks|Alphabet|Boeing|Coca-Cola|Netflix|Goldman|IBM|TSMC|Merck)\\b",
+    "exclude_t3_regex": "among all|all Nasdaq|filter companies|most recent|latest|highest|lowest|maximum"
+  },
+  "test_ids": [
+    "(T2)Simple_Historical_Lookup_611",
+    "(T2)Simple_Historical_Lookup_621",
+    "(T2)Simple_Historical_Lookup_564",
+    "(T2)Simple_Historical_Lookup_624",
+    "(T2)Simple_Historical_Lookup_609",
+    "(T2)Simple_Historical_Lookup_539",
+    "(T2)Simple_Historical_Lookup_537",
+    "(T2)Simple_Historical_Lookup_615",
+    "(T3)Complex_Historical_Investigation_b011",
+    "(T3)Complex_Historical_Investigation_001",
+    "(T3)Complex_Historical_Investigation_037",
+    "(T3)Complex_Historical_Investigation_b007"
+  ],
+  "dev_ids": [
+    "(T2)Simple_Historical_Lookup_618",
+    "(T2)Simple_Historical_Lookup_565",
+    "(T3)Complex_Historical_Investigation_b012",
+    "(T3)Complex_Historical_Investigation_b017"
+  ],
+  "limits": "Thematic pilot only. T1 excluded. No whole-benchmark or leaderboard claim.",
+  "solver_contract": "Only public questions and permitted evidence tools. Never read private/ or upstream JSON.",
+  "corpus_status": "not_yet_prepared"
+}

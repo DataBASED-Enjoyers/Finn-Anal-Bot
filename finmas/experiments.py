@@ -59,6 +59,8 @@ def seeded_numeric_records():
 
 
 def prepare_corpus(settings, dataset, ids, destination, runs_root):
+    if not settings.web_api_key:
+        raise ValueError("Search/Fetch API key is missing; fill web.api_key via .env before collecting a corpus")
     destination = Path(destination)
     if destination.exists():
         raise ValueError("Corpus exists; choose another filename to preserve the frozen version")
@@ -108,6 +110,8 @@ def prepare_corpus(settings, dataset, ids, destination, runs_root):
 
 
 def run_benchmark(settings, dataset, ids, modes, repeats, runs_root, corpus=None, seed=42, ablation=None, on_progress=None, stop_event=None):
+    if not settings.api_key:
+        raise ValueError("Model API key is missing; fill .env before starting a benchmark")
     if repeats < 1 or not modes or len(set(modes)) != len(modes) or set(modes) - {"workflow", "single", "mas", "coordinated"}:
         raise ValueError("Positive repeats and distinct modes workflow/single/mas/coordinated required")
     if ablation and modes not in [["mas"], ["coordinated"]]:

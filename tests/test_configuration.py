@@ -49,6 +49,38 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(settings.timeout_seconds, 42)
         self.assertNotIn("PROXY_API_KEY", os.environ)
 
+    def test_bench_and_corpus_preflight_fail_before_creating_runs_without_keys(self):
+        from dataclasses import replace
+        from finmas.experiments import run_benchmark, prepare_corpus
+        settings = load_settings(self.config)
+        runs = self.root / "runs"
+        corpus = self.root / "corpus.json"
+        with self.assertRaisesRegex(ValueError, "Model API key is missing"):
+            run_benchmark(replace(settings, api_key=""), "rf12", ["RF02"], ["single"], 1, runs)
+        with self.assertRaisesRegex(ValueError, "Search/Fetch API key is missing"):
+            prepare_corpus(replace(settings, web_api_key=""), "dev", None, corpus, runs)
+        self.assertFalse(runs.exists())
+        self.assertFalse(corpus.exists())
+
+    def test_bench_evaluate_flag_runs_judge_only_when_requested(self):
+        import main
+        settings = load_settings(self.config)
+        runs = self.root / "runs"
+        batch = runs / "batches/batch-fixture"
+        for evaluate in [False, True]:
+            with self.subTest(evaluate=evaluate), patch.object(main, "load_settings", return_value=settings), \
+                    patch.object(main, "run_benchmark", return_value=batch) as run, \
+                    patch.object(main, "evaluate_batch") as judge, \
+                    patch("sys.argv", ["main.py", "--runs", str(runs), "bench", "--dataset", "rf12", "--corpus", "fixture.json"] + (["--evaluate"] if evaluate else [])), \
+                    contextlib.redirect_stdout(io.StringIO()) as output:
+                main.main()
+                run.assert_called_once()
+                if evaluate:
+                    judge.assert_called_once_with(settings, batch, runs)
+                else:
+                    judge.assert_not_called()
+                self.assertIn(str(batch), output.getvalue())
+
     def test_process_environment_precedence_and_typed_substitution(self):
         self.document["models"]["proxy"]["params"]["max_tokens"] = "${LIMIT:-128}"
         self.config.write_text(yaml.safe_dump(self.document))
@@ -108,7 +140,7 @@ class ConfigurationTests(unittest.TestCase):
         (destination / ".env").write_text("KEEP_ENV=fixture-local-secret")
         (destination / "config.yaml").write_text("keep: local settings")
         with zipfile.ZipFile(target) as archive:
-            self.assertNotIn("README.md", archive.namelist())
+            self.assertIn("README.md", archive.namelist())
             self.assertNotIn("MANIFEST.json", archive.namelist())
             self.assertNotIn(".env", archive.namelist())
             self.assertNotIn("config.yaml", archive.namelist())

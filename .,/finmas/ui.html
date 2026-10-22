@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FinMAS · Research desk</title>
+<style>
+:root{--ink:#1c293b;--sub:#64748b;--line:#e0e6ee;--teal:#126b60}*{box-sizing:border-box}
+body{margin:0;background:#f5f7fa;color:var(--ink);font:14px/1.55 system-ui,sans-serif}
+header{height:70px;border-bottom:1px solid var(--line);background:white;display:flex;align-items:center;justify-content:space-between;padding:0 32px}
+.brand{font-size:23px;letter-spacing:-.8px;font-weight:750}.brand span{color:var(--teal)}.eyebrow{color:var(--sub);font-size:11px;letter-spacing:1.5px;text-transform:uppercase}
+main{max-width:1400px;margin:28px auto;padding:0 28px}.top{display:grid;grid-template-columns:1fr 300px;gap:22px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:24px}
+h1{font-size:27px;letter-spacing:-.8px;margin:5px 0 7px}h2{font-size:17px;margin:0 0 12px}.muted{color:var(--sub)}
+textarea{width:100%;min-height:106px;resize:vertical;border:1px solid #cfd8e3;border-radius:10px;padding:14px;font:15px/1.5 system-ui,sans-serif;margin:12px 0;color:var(--ink)}
+input,select,button{font:inherit;padding:10px 12px;border:1px solid #d4dde8;border-radius:9px;background:white;color:var(--ink)}
+select{max-width:100%}button{cursor:pointer}button.primary{color:white;background:var(--teal);border-color:var(--teal);font-weight:650}button:disabled{opacity:.55;cursor:wait}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.spacer{flex:1}.note{font-size:12px;margin:12px 0 0;color:var(--sub)}
+.workspace{display:grid;grid-template-columns:290px 1fr;gap:22px;margin-top:22px}.run{padding:13px 14px;margin-bottom:9px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#fff}
+.run.selected{border-color:var(--teal);background:#f0f9f6}.run .title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:11px;padding:3px 7px;border-radius:5px;background:#edf2f7;color:#526170;display:inline-block}.badge.completed{background:#dff5eb;color:#146b4b}.badge.failed,.badge.interrupted{background:#fee8e8;color:#a83131}.badge.running{background:#e1edff;color:#1d5db3}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:16px}.metric{background:#f6f8fb;border:1px solid #e8edf3;border-radius:10px;padding:12px}.metric strong{font-size:20px;display:block}.metric small{font-size:11px;color:var(--sub)}
+.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);padding-bottom:12px;margin:12px 0}.tabs button.active{background:#e9f5f1;color:var(--teal);border-color:#bbdbd1}
+iframe{border:0;width:100%;height:740px;background:#fff}.empty{padding:70px 30px;text-align:center;color:var(--sub)}
+.event{border:1px solid var(--line);border-radius:9px;margin:8px 0;padding:10px 13px}.event.error{border-left:3px solid #c45050}.event summary{cursor:pointer}.event pre{font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;word-break:break-word;max-height:350px;overflow:auto;background:#f6f8fb;padding:12px}
+a{color:#2369b4;text-decoration:none}a:hover{text-decoration:underline}.error-text{color:#ac3030}#events{max-height:760px;overflow:auto}#status{max-width:65%;text-align:right;font-size:12px;color:var(--sub)}
+@media(max-width:950px){.top{grid-template-columns:1fr}.workspace{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}header{padding:0 18px}main{padding:0 14px}.card{padding:18px}#runlist{max-height:250px;overflow:auto}}
+</style></head><body>
+<header><div class="brand">Fin<span>MAS</span> <small class="eyebrow">Research desk</small></div><div id="status">Проверка сервера…</div></header>
+<main><div class="top"><section class="card">
+<div class="eyebrow">Companies · Markets · Events</div><h1>Факты. Источники. Выводы.</h1><div class="muted">Задайте финансовый вопрос. Каждый запуск сохраняет статью, источники и журнал.</div>
+<textarea id="question" placeholder="Например: почему изменились акции компании, какие риски появились и что известно на указанную дату?"></textarea>
+<div class="row"><select id="mode"><option value="mas">MAS · два исследователя + аналитик</option><option value="single">Single · один агент</option><option value="workflow">Workflow · поиск → чтение → статья</option></select><input id="asof" aria-label="Дата среза" placeholder="Дата среза: сейчас" style="max-width:260px"><span class="spacer"></span><button id="start" class="primary">Исследовать</button></div>
+<p class="note">Запуск делает платные API-запросы в пределах бюджета. Дата: ISO с часовым поясом, например 2026-10-20T23:59:59+03:00.</p><div id="formerror" class="error-text"></div>
+</section><aside class="card"><h2>Примеры RF12</h2><select id="examples" style="width:100%"><option value="">Выбрать вопрос…</option></select><p class="note">Примеры привязаны к дате. Для честного сравнения используйте общий корпус и повторные запуски через bench.</p><h2 style="margin-top:26px">Сравнения</h2><div id="batches" class="muted">Экспериментов пока нет.</div></aside></div>
+<div class="workspace"><aside><div class="row" style="margin:0 0 12px"><h2 style="margin:0">Запуски</h2><span class="spacer"></span><button id="refresh" style="padding:5px 10px">Обновить</button></div><div id="runlist"></div></aside>
+<section class="card"><div id="selected" class="muted">Выберите запуск</div><div class="metrics" style="margin-top:16px">
+<div class="metric"><strong id="elapsed">—</strong><small>время запуска</small></div><div class="metric"><strong id="cost">—</strong><small>стоимость по тарифу, USD</small></div><div class="metric"><strong id="cache">—</strong><small>доля cache hit (токены)</small></div><div class="metric"><strong id="quality">—</strong><small>качество / отдельная оценка</small></div></div>
+<div class="tabs"><button id="articleTab" class="active">Статья</button><button id="eventsTab">Журнал · live</button><span class="spacer"></span><a id="raw" hidden>JSON запуска ↗</a></div>
+<div id="article"><div class="empty">Здесь появится статья со ссылками на сохранённые источники.</div></div><div id="events" hidden></div></section></div></main>
+<script>
+const el=id=>document.getElementById(id);
+let selected=null, after=0, examples=[], allRuns=[], polling=false, eventCount=0, renderedArticle=null;
+function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n}
+async function api(path,opts){const r=await fetch(path,opts);const d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}
+function tab(name){el("article").hidden=name!=="article";el("events").hidden=name!=="events";el("articleTab").classList.toggle("active",name==="article");el("eventsTab").classList.toggle("active",name==="events")}
+el("articleTab").onclick=()=>tab("article");el("eventsTab").onclick=()=>tab("events");
+function drawRuns(){el("runlist").replaceChildren();if(!allRuns.length)el("runlist").append(node("div","Запусков пока нет.","muted"));for(const r of allRuns){const n=node("div",undefined,"run"+(r.run_id===selected?" selected":""));n.append(node("div",r.question||r.task_id,"title"),node("span",r.state,"badge "+r.state),node("small"," · "+(r.mode||r.kind||"")+" · "+new Date(r.created_at).toLocaleTimeString(),"muted"));n.onclick=()=>choose(r.run_id);el("runlist").append(n)}}
+async function refresh(){allRuns=await api("/api/runs");drawRuns();const batches=await api("/api/batches");el("batches").replaceChildren();if(!batches.length)el("batches").append(node("div","Экспериментов пока нет."));for(const b of batches){const a=node("a",b.id+" · "+b.finished_runs+"/"+b.planned_runs);a.href="/runs/batches/"+b.id+"/report.html";a.target="_blank";el("batches").append(a,node("br"))}}
+async function choose(id){selected=id;after=0;eventCount=0;renderedArticle=null;el("events").replaceChildren();el("article").replaceChildren(node("div","Статья появится после завершения. Ход запуска — во вкладке «Журнал».","empty"));drawRuns();await update()}
+function showEvent(e){eventCount++;const d=node("details",undefined,"event"+((e.error||(e.state&&e.state!=="ok"))?" error":""));const label=[new Date(e.at).toLocaleTimeString(),e.actor||"system",e.kind,e.tool||e.api_kind||"",e.state||""].filter(Boolean).join(" · ");d.append(node("summary",label),node("pre",JSON.stringify(e,null,2)));el("events").append(d);el("eventsTab").textContent="Журнал · "+eventCount}
+async function update(){if(!selected||polling)return;polling=true;try{const id=selected;const data=await api("/api/runs/"+id+"?after="+after);if(id!==selected)return;after=data.next_after;for(const e of data.events)showEvent(e);const r=data.run,m=r.metrics;el("selected").replaceChildren(node("strong",r.question||""),node("br"),node("span",r.state,"badge "+r.state));if(r.error)el("selected").append(node("p",r.error,"error-text"));const sec=m?.budget?.elapsed_seconds??((Date.now()-Date.parse(r.created_at))/1000);el("elapsed").textContent=Math.max(0,sec).toFixed(1)+" с";el("cost").textContent=m?.cost_usd!=null?m.cost_usd.toFixed(5):"unknown";el("cache").textContent=m?.known_cache_hit_fraction!=null?(100*m.known_cache_hit_fraction).toFixed(1)+"%":"unknown";el("quality").textContent=r.quality==="not_evaluated"?"не оценено":(r.quality||"—");el("raw").hidden=false;el("raw").href="/runs/"+id+"/run.json";if(r.has_article&&renderedArticle!==id){const f=node("iframe");f.src="/runs/"+id+"/article.html";f.title="Исследование";el("article").replaceChildren(f);renderedArticle=id}if(data.events.length===40)setTimeout(update,20)}finally{polling=false}}
+el("start").onclick=async()=>{el("start").disabled=true;el("formerror").textContent="";try{const d=await api("/api/runs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:el("question").value,mode:el("mode").value,as_of:el("asof").value||undefined})});await refresh();await choose(d.run_id);tab("events")}catch(e){el("formerror").textContent=e.message}finally{el("start").disabled=false}};
+el("refresh").onclick=()=>refresh().catch(e=>el("status").textContent=e.message);
+el("examples").onchange=()=>{const e=examples.find(e=>e.id===el("examples").value);if(e){el("question").value=e.question;el("asof").value=e.as_of}};
+(async()=>{try{const h=await api("/api/health");el("status").textContent=h.model+" · "+(h.model_key_configured?"ключ модели задан":"нужен ключ в .env");examples=await api("/api/examples");for(const e of examples){const o=node("option",e.id+" · "+e.family);o.value=e.id;el("examples").append(o)}await refresh();if(allRuns.length)await choose(allRuns[0].run_id)}catch(e){el("status").textContent=e.message}})();
+setInterval(()=>{refresh().then(update).catch(e=>el("status").textContent="Ошибка соединения: "+e.message)},2000);
+</script></body></html>

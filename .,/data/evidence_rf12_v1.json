@@ -1,0 +1,652 @@
+{
+  "schema": 1,
+  "created_at": "2026-10-21T13:27:29.241132+00:00",
+  "track": "curated_primary_evidence",
+  "task_ids": [
+    "RF01",
+    "RF02",
+    "RF03",
+    "RF04",
+    "RF05",
+    "RF06",
+    "RF07",
+    "RF08",
+    "RF09",
+    "RF10",
+    "RF11",
+    "RF12"
+  ],
+  "documents": [
+    {
+      "url": "https://iss.moex.com/iss/history/engines/stock/markets/shares/boards/TQBR/securities/SBER.json?from=2026-10-19&till=2026-10-20&iss.meta=off",
+      "title": "MOEX · SBER · TQBR · исторические цены 2026-10-19 — 2026-10-20",
+      "text": "{\"history\": {\"columns\": [\"BOARDID\", \"TRADEDATE\", \"SHORTNAME\", \"SECID\", \"NUMTRADES\", \"VALUE\", \"OPEN\", \"LOW\", \"HIGH\", \"LEGALCLOSEPRICE\", \"WAPRICE\", \"CLOSE\", \"VOLUME\", \"MARKETPRICE2\", \"MARKETPRICE3\", \"ADMITTEDQUOTE\", \"MP2VALTRD\", \"MARKETPRICE3TRADESVALUE\", \"ADMITTEDVALUE\", \"WAVAL\", \"TRADINGSESSION\", \"CURRENCYID\", \"TRENDCLSPR\", \"TRADE_SESSION_DATE\"], \"data\": [[\"TQBR\", \"2026-10-19\", \"Сбербанк\", \"SBER\", 185084, 11597861509.86, 287.8, 286.35, 291.9, 287.5, 289.05, 290.7, 40124246, 289.45, 289.45, null, 8103088629.98, 8103088629.98, null, 0, 3, \"SUR\", 1.19, \"2026-10-19\"], [\"TQBR\", \"2026-10-20\", \"Сбербанк\", \"SBER\", 141496, 7572164784.98, 290.9, 289.53, 294, 293.03, 292.44, 293.45, 25893463, 292.61, 292.61, null, 5869562362.46, 5869562362.46, null, 0, 3, \"SUR\", 0.95, \"2026-10-20\"]]}, \"history.cursor\": {\"columns\": [\"INDEX\", \"TOTAL\", \"PAGESIZE\"], \"data\": [[0, 2, 100]]}}",
+      "observation_end": "2026-10-20",
+      "retrieved_at": "2026-10-21",
+      "retrieval_level": "structured_api"
+    },
+    {
+      "url": "https://iss.moex.com/iss/history/engines/stock/markets/index/boards/SNDX/securities/IMOEX.json?from=2026-10-19&till=2026-10-20&iss.meta=off",
+      "title": "MOEX · IMOEX · SNDX · исторические цены 2026-10-19 — 2026-10-20",
+      "text": "{\"history\": {\"columns\": [\"BOARDID\", \"SECID\", \"TRADEDATE\", \"SHORTNAME\", \"NAME\", \"CLOSE\", \"OPEN\", \"HIGH\", \"LOW\", \"VALUE\", \"DURATION\", \"YIELD\", \"DECIMALS\", \"CAPITALIZATION\", \"CURRENCYID\", \"DIVISOR\", \"TRADINGSESSION\", \"VOLUME\", \"TRADE_SESSION_DATE\", \"RECALC_DATE\"], \"data\": [[\"SNDX\", \"IMOEX\", \"2026-10-19\", \"Индекс МосБиржи\", \"Индекс МосБиржи\", 2455.22, 2454.85, 2465.69, 2420.45, 134336141710.07, 0, 0, 2, 6109327720401.018, \"RUB\", 2488299883.6111, \"3\", null, \"2026-10-19\", null], [\"SNDX\", \"IMOEX\", \"2026-10-20\", \"Индекс МосБиржи\", \"Индекс МосБиржи\", 2472.26, 2459.18, 2474.4, 2447.33, 74028281444.79, 0, 0, 2, 6151724022459.147, \"RUB\", 2488299883.6111, \"3\", null, \"2026-10-20\", null]]}, \"history.cursor\": {\"columns\": [\"INDEX\", \"TOTAL\", \"PAGESIZE\"], \"data\": [[0, 2, 100]]}}",
+      "observation_end": "2026-10-20",
+      "retrieved_at": "2026-10-21",
+      "retrieval_level": "structured_api"
+    },
+    {
+      "url": "https://iss.moex.com/iss/history/engines/stock/markets/shares/boards/TQBR/securities/X5.json?from=2026-10-15&till=2026-10-16&iss.meta=off",
+      "title": "MOEX · X5 · TQBR · исторические цены 2026-10-15 — 2026-10-16",
+      "text": "{\"history\": {\"columns\": [\"BOARDID\", \"TRADEDATE\", \"SHORTNAME\", \"SECID\", \"NUMTRADES\", \"VALUE\", \"OPEN\", \"LOW\", \"HIGH\", \"LEGALCLOSEPRICE\", \"WAPRICE\", \"CLOSE\", \"VOLUME\", \"MARKETPRICE2\", \"MARKETPRICE3\", \"ADMITTEDQUOTE\", \"MP2VALTRD\", \"MARKETPRICE3TRADESVALUE\", \"ADMITTEDVALUE\", \"WAVAL\", \"TRADINGSESSION\", \"CURRENCYID\", \"TRENDCLSPR\", \"TRADE_SESSION_DATE\"], \"data\": [[\"TQBR\", \"2026-10-15\", \"КЦ ИКС 5\", \"X5\", 24399, 1528316493.5, 2117, 2097.5, 2137.5, 2106.5, 2113.5, 2119, 723134, 2113.5, 2113.5, null, 1340382565.5, 1340382565.5, null, 0, 3, \"SUR\", 0.09, \"2026-10-15\"], [\"TQBR\", \"2026-10-16\", \"КЦ ИКС 5\", \"X5\", 30584, 1568712229.5, 2119, 2100, 2163, 2134, 2141.5, 2145.5, 732518, 2143.5, 2143.5, null, 1360458470.5, 1360458470.5, null, 0, 3, \"SUR\", 1.25, \"2026-10-16\"]]}, \"history.cursor\": {\"columns\": [\"INDEX\", \"TOTAL\", \"PAGESIZE\"], \"data\": [[0, 2, 100]]}}",
+      "observation_end": "2026-10-16",
+      "retrieved_at": "2026-10-21",
+      "retrieval_level": "structured_api"
+    },
+    {
+      "url": "https://iss.moex.com/iss/history/engines/stock/markets/bonds/boards/TQOB/securities/SU26238RMFS4.json?from=2026-10-20&till=2026-10-20&iss.meta=off",
+      "title": "MOEX · SU26238RMFS4 · TQOB · исторические цены 2026-10-20 — 2026-10-20",
+      "text": "{\"history\": {\"columns\": [\"BOARDID\", \"TRADEDATE\", \"SHORTNAME\", \"SECID\", \"NUMTRADES\", \"VALUE\", \"LOW\", \"HIGH\", \"CLOSE\", \"LEGALCLOSEPRICE\", \"ACCINT\", \"WAPRICE\", \"YIELDCLOSE\", \"OPEN\", \"VOLUME\", \"MARKETPRICE2\", \"MARKETPRICE3\", \"ADMITTEDQUOTE\", \"MP2VALTRD\", \"MARKETPRICE3TRADESVALUE\", \"ADMITTEDVALUE\", \"MATDATE\", \"DURATION\", \"YIELDATWAP\", \"IRICPICLOSE\", \"BEICLOSE\", \"COUPONPERCENT\", \"COUPONVALUE\", \"BUYBACKDATE\", \"LASTTRADEDATE\", \"FACEVALUE\", \"CURRENCYID\", \"CBRCLOSE\", \"YIELDTOOFFER\", \"YIELDLASTCOUPON\", \"OFFERDATE\", \"FACEUNIT\", \"TRADINGSESSION\", \"CALLOPTIONDATE\", \"CALLOPTIONYIELD\", \"CALLOPTIONDURATION\", \"PUTOPTIONDATE\", \"DATEYIELDFROMISSUER\", \"TRADE_SESSION_DATE\", \"ZSPREAD\", \"ZSPREADATWAPRICE\", \"BONDTYPE\", \"BONDSUBTYPE\", \"COUPON_DETAILS\", \"FACEVALUE_TYPE\"], \"data\": [[\"TQOB\", \"2026-10-20\", \"ОФЗ 26238\", \"SU26238RMFS4\", 12163, 548291853.86, 51.244, 51.614, 51.524, 51.476, 27.04, 51.461, 16.23, 51.48, 1065461, 51.463, 51.463, null, 469754060.92, 469754060.92, null, \"2041-05-15\", 2472, 16.25, null, null, 7.1, 35.4, null, \"2026-10-20\", 1000, \"SUR\", null, null, null, null, \"RUB\", 3, null, null, null, null, null, \"2026-10-20\", 0.46, 0.48, \"Облигация с фиксированным (известным) купоном\", \"До погашения\", \"Фиксированный с известными купонами\", \"Фиксированный\"]]}, \"history.cursor\": {\"columns\": [\"INDEX\", \"TOTAL\", \"PAGESIZE\"], \"data\": [[0, 1, 100]]}}",
+      "observation_end": "2026-10-20",
+      "retrieved_at": "2026-10-21",
+      "retrieval_level": "structured_api"
+    },
+    {
+      "url": "https://www.cbr.ru/scripts/XML_daily.asp?date_req=20%2F10%2F2026",
+      "title": "Банк России · официальные курсы валют · 20 октября 2026 · USD",
+      "text": "<?xml version=\"1.0\" encoding=\"windows-1251\"?><ValCurs Date=\"20.10.2026\" name=\"Foreign Currency Market\"><Valute ID=\"R01010\"><NumCode>036</NumCode><CharCode>AUD</CharCode><Nominal>1</Nominal><Name>Австралийский доллар</Name><Value>57,7882</Value><VunitRate>57,7882</VunitRate></Valute><Valute ID=\"R01020A\"><NumCode>944</NumCode><CharCode>AZN</CharCode><Nominal>1</Nominal><Name>Азербайджанский манат</Name><Value>48,7355</Value><VunitRate>48,7355</VunitRate></Valute><Valute ID=\"R01030\"><NumCode>012</NumCode><CharCode>DZD</CharCode><Nominal>100</Nominal><Name>Алжирских динаров</Name><Value>61,6335</Value><VunitRate>0,616335</VunitRate></Valute><Valute ID=\"R01035\"><NumCode>826</NumCode><CharCode>GBP</CharCode><Nominal>1</Nominal><Name>Фунт стерлингов</Name><Value>110,6301</Value><VunitRate>110,6301</VunitRate></Valute><Valute ID=\"R01060\"><NumCode>051</NumCode><CharCode>AMD</CharCode><Nominal>100</Nominal><Name>Армянских драмов</Name><Value>22,9274</Value><VunitRate>0,229274</VunitRate></Valute><Valute ID=\"R01080\"><NumCode>048</NumCode><CharCode>BHD</CharCode><Nominal>1</Nominal><Name>Бахрейнский динар</Name><Value>220,2992</Value><VunitRate>220,2992</VunitRate></Valute><Valute ID=\"R01090B\"><NumCode>933</NumCode><CharCode>BYN</CharCode><Nominal>1</Nominal><Name>Белорусский рубль</Name><Value>27,6629</Value><VunitRate>27,6629</VunitRate></Valute><Valute ID=\"R01105\"><NumCode>068</NumCode><CharCode>BOB</CharCode><Nominal>10</Nominal><Name>Боливиано</Name><Value>70,8729</Value><VunitRate>7,08729</VunitRate></Valute><Valute ID=\"R01115\"><NumCode>986</NumCode><CharCode>BRL</CharCode><Nominal>1</Nominal><Name>Бразильский реал</Name><Value>16,3018</Value><VunitRate>16,3018</VunitRate></Valute><Valute ID=\"R01135\"><NumCode>348</NumCode><CharCode>HUF</CharCode><Nominal>100</Nominal><Name>Форинтов</Name><Value>25,5853</Value><VunitRate>0,255853</VunitRate></Valute><Valute ID=\"R01150\"><NumCode>704</NumCode><CharCode>VND</CharCode><Nominal>10000</Nominal><Name>Донгов</Name><Value>32,3218</Value><VunitRate>0,00323218</VunitRate></Valute><Valute ID=\"R01200\"><NumCode>344</NumCode><CharCode>HKD</CharCode><Nominal>1</Nominal><Name>Гонконгский доллар</Name><Value>10,5555</Value><VunitRate>10,5555</VunitRate></Valute><Valute ID=\"R01210\"><NumCode>981</NumCode><CharCode>GEL</CharCode><Nominal>1</Nominal><Name>Лари</Name><Value>31,8876</Value><VunitRate>31,8876</VunitRate></Valute><Valute ID=\"R01215\"><NumCode>208</NumCode><CharCode>DKK</CharCode><Nominal>1</Nominal><Name>Датская крона</Name><Value>12,4728</Value><VunitRate>12,4728</VunitRate></Valute><Valute ID=\"R01230\"><NumCode>784</NumCode><CharCode>AED</CharCode><Nominal>1</Nominal><Name>Дирхам ОАЭ</Name><Value>22,5597</Value><VunitRate>22,5597</VunitRate></Valute><Valute ID=\"R01235\"><NumCode>840</NumCode><CharCode>USD</CharCode><Nominal>1</Nominal><Name>Доллар США</Name><Value>82,8504</Value><VunitRate>82,8504</VunitRate></Valute><Valute ID=\"R01239\"><NumCode>978</NumCode><CharCode>EUR</CharCode><Nominal>1</Nominal><Name>Евро</Name><Value>93,2316</Value><VunitRate>93,2316</VunitRate></Valute><Valute ID=\"R01240\"><NumCode>818</NumCode><CharCode>EGP</CharCode><Nominal>10</Nominal><Name>Египетских фунтов</Name><Value>15,3569</Value><VunitRate>1,53569</VunitRate></Valute><Valute ID=\"R01270\"><NumCode>356</NumCode><CharCode>INR</CharCode><Nominal>100</Nominal><Name>Индийских рупий</Name><Value>87,4234</Value><VunitRate>0,874234</VunitRate></Valute><Valute ID=\"R01280\"><NumCode>360</NumCode><CharCode>IDR</CharCode><Nominal>10000</Nominal><Name>Рупий</Name><Value>45,8954</Value><VunitRate>0,00458954</VunitRate></Valute><Valute ID=\"R01300\"><NumCode>364</NumCode><CharCode>IRR</CharCode><Nominal>1000000</Nominal><Name>Иранских риалов</Name><Value>45,5444</Value><VunitRate>4,55444E-05</VunitRate></Valute><Valute ID=\"R01335\"><NumCode>398</NumCode><CharCode>KZT</CharCode><Nominal>100</Nominal><Name>Тенге</Name><Value>18,3249</Value><VunitRate>0,183249</VunitRate></Valute><Valute ID=\"R01350\"><NumCode>124</NumCode><CharCode>CAD</CharCode><Nominal>1</Nominal><Name>Канадский доллар</Name><Value>58,5350</Value><VunitRate>58,535</VunitRate></Valute><Valute ID=\"R01355\"><NumCode>634</NumCode><CharCode>QAR</CharCode><Nominal>1</Nominal><Name>Катарский риал</Name><Value>22,7611</Value><VunitRate>22,7611</VunitRate></Valute><Valute ID=\"R01370\"><NumCode>417</NumCode><CharCode>KGS</CharCode><Nominal>100</Nominal><Name>Сомов</Name><Value>94,7403</Value><VunitRate>0,947403</VunitRate></Valute><Valute ID=\"R01375\"><NumCode>156</NumCode><CharCode>CNY</CharCode><Nominal>1</Nominal><Name>Юань</Name><Value>12,3869</Value><VunitRate>12,3869</VunitRate></Valute><Valute ID=\"R01395\"><NumCode>192</NumCode><CharCode>CUP</CharCode><Nominal>10</Nominal><Name>Кубинских песо</Name><Value>34,5210</Value><VunitRate>3,4521</VunitRate></Valute><Valute ID=\"R01500\"><NumCode>498</NumCode><CharCode>MDL</CharCode><Nominal>10</Nominal><Name>Молдавских леев</Name><Value>46,4088</Value><VunitRate>4,64088</VunitRate></Valute><Valute ID=\"R01503\"><NumCode>496</NumCode><CharCode>MNT</CharCode><Nominal>1000</Nominal><Name>Тугриков</Name><Value>23,0370</Value><VunitRate>0,023037</VunitRate></Valute><Valute ID=\"R01520\"><NumCode>566</NumCode><CharCode>NGN</CharCode><Nominal>1000</Nominal><Name>Найр</Name><Value>62,1879</Value><VunitRate>0,0621879</VunitRate></Valute><Valute ID=\"R01530\"><NumCode>554</NumCode><CharCode>NZD</CharCode><Nominal>1</Nominal><Name>Новозеландский доллар</Name><Value>46,8643</Value><VunitRate>46,8643</VunitRate></Valute><Valute ID=\"R01535\"><NumCode>578</NumCode><CharCode>NOK</CharCode><Nominal>10</Nominal><Name>Норвежских крон</Name><Value>87,7560</Value><VunitRate>8,7756</VunitRate></Valute><Valute ID=\"R01540\"><NumCode>512</NumCode><CharCode>OMR</CharCode><Nominal>1</Nominal><Name>Оманский риал</Name><Value>215,4757</Value><VunitRate>215,4757</VunitRate></Valute><Valute ID=\"R01565\"><NumCode>985</NumCode><CharCode>PLN</CharCode><Nominal>1</Nominal><Name>Злотый</Name><Value>21,2579</Value><VunitRate>21,2579</VunitRate></Valute><Valute ID=\"R01580\"><NumCode>682</NumCode><CharCode>SAR</CharCode><Nominal>1</Nominal><Name>Саудовский риял</Name><Value>22,0934</Value><VunitRate>22,0934</VunitRate></Valute><Valute ID=\"R01585F\"><NumCode>946</NumCode><CharCode>RON</CharCode><Nominal>1</Nominal><Name>Румынский лей</Name><Value>17,4348</Value><VunitRate>17,4348</VunitRate></Valute><Valute ID=\"R01589\"><NumCode>960</NumCode><CharCode>XDR</CharCode><Nominal>1</Nominal><Name>СДР (специальные права заимствования)</Name><Value>112,3833</Value><VunitRate>112,3833</VunitRate></Valute><Valute ID=\"R01625\"><NumCode>702</NumCode><CharCode>SGD</CharCode><Nominal>1</Nominal><Name>Сингапурский доллар</Name><Value>64,7572</Value><VunitRate>64,7572</VunitRate></Valute><Valute ID=\"R01670\"><NumCode>972</NumCode><CharCode>TJS</CharCode><Nominal>10</Nominal><Name>Сомони</Name><Value>89,7125</Value><VunitRate>8,97125</VunitRate></Valute><Valute ID=\"R01675\"><NumCode>764</NumCode><CharCode>THB</CharCode><Nominal>10</Nominal><Name>Батов</Name><Value>24,7079</Value><VunitRate>2,47079</VunitRate></Valute><Valute ID=\"R01685\"><NumCode>050</NumCode><CharCode>BDT</CharCode><Nominal>100</Nominal><Name>Так</Name><Value>66,9740</Value><VunitRate>0,66974</VunitRate></Valute><Valute ID=\"R01700J\"><NumCode>949</NumCode><CharCode>TRY</CharCode><Nominal>10</Nominal><Name>Турецких лир</Name><Value>16,7707</Value><VunitRate>1,67707</VunitRate></Valute><Valute ID=\"R01710A\"><NumCode>934</NumCode><CharCode>TMT</CharCode><Nominal>1</Nominal><Name>Новый туркменский манат</Name><Value>23,6715</Value><VunitRate>23,6715</VunitRate></Valute><Valute ID=\"R01717\"><NumCode>860</NumCode><CharCode>UZS</CharCode><Nominal>10000</Nominal><Name>Узбекских сумов</Name><Value>68,7219</Value><VunitRate>0,00687219</VunitRate></Valute><Valute ID=\"R01720\"><NumCode>980</NumCode><CharCode>UAH</CharCode><Nominal>10</Nominal><Name>Гривен</Name><Value>18,4107</Value><VunitRate>1,84107</VunitRate></Valute><Valute ID=\"R01760\"><NumCode>203</NumCode><CharCode>CZK</CharCode><Nominal>10</Nominal><Name>Чешских крон</Name><Value>38,1975</Value><VunitRate>3,81975</VunitRate></Valute><Valute ID=\"R01770\"><NumCode>752</NumCode><CharCode>SEK</CharCode><Nominal>10</Nominal><Name>Шведских крон</Name><Value>83,6532</Value><VunitRate>8,36532</VunitRate></Valute><Valute ID=\"R01775\"><NumCode>756</NumCode><CharCode>CHF</CharCode><Nominal>1</Nominal><Name>Швейцарский франк</Name><Value>100,4856</Value><VunitRate>100,4856</VunitRate></Valute><Valute ID=\"R01800\"><NumCode>230</NumCode><CharCode>ETB</CharCode><Nominal>100</Nominal><Name>Эфиопских быров</Name><Value>51,5168</Value><VunitRate>0,515168</VunitRate></Valute><Valute ID=\"R01805F\"><NumCode>941</NumCode><CharCode>RSD</CharCode><Nominal>100</Nominal><Name>Сербских динаров</Name><Value>79,2510</Value><VunitRate>0,79251</VunitRate></Valute><Valute ID=\"R01810\"><NumCode>710</NumCode><CharCode>ZAR</CharCode><Nominal>10</Nominal><Name>Рэндов</Name><Value>50,3264</Value><VunitRate>5,03264</VunitRate></Valute><Valute ID=\"R01815\"><NumCode>410</NumCode><CharCode>KRW</CharCode><Nominal>1000</Nominal><Name>Вон</Name><Value>61,7181</Value><VunitRate>0,0617181</VunitRate></Valute><Valute ID=\"R01820\"><NumCode>392</NumCode><CharCode>JPY</CharCode><Nominal>100</Nominal><Name>Иен</Name><Value>52,4668</Value><VunitRate>0,524668</VunitRate></Valute><Valute ID=\"R02005\"><NumCode>104</NumCode><CharCode>MMK</CharCode><Nominal>1000</Nominal><Name>Кьятов</Name><Value>39,4526</Value><VunitRate>0,0394526</VunitRate></Valute></ValCurs>",
+      "observation_end": "2026-10-20",
+      "retrieved_at": "2026-10-21",
+      "retrieval_level": "structured_api"
+    },
+    {
+      "url": "https://www.cbr.ru/hd_base/KeyRate/?UniDbQuery.Posted=True&UniDbQuery.From=20.10.2026&UniDbQuery.To=20.10.2026",
+      "title": "Банк России · ключевая ставка · 20 октября 2026",
+      "text": "{\"date\": \"2026-10-20\", \"key_rate_percent_per_year\": 14.0}",
+      "observation_end": "2026-10-20",
+      "retrieval_level": "structured_api",
+      "raw_sha256": "c6adb642fc7ce5c3291c9973dded5c88a401876addd7f5116ba140b970d911f9"
+    },
+    {
+      "key": "cbr_april",
+      "url": "https://www.cbr.ru/press/pr/?file=25042025_133000key.htm",
+      "title": "Банк России · решение по ключевой ставке · 25 апреля 2025",
+      "text": "25 апреля 2025 года Банк России оставил ключевую ставку на уровне 21,00% годовых. Регулятор отмечал замедление текущего роста цен при сохранении высокого инфляционного давления. За первый квартал текущий рост цен с сезонной корректировкой составлял 8,3% в годовом пересчёте, базовой инфляции — 8,9%. Оценка годовой инфляции на 21 апреля — 10,3%. Спрос продолжал превышать возможности предложения. Инфляционные ожидания оставались повышенными. Устойчивость дезинфляции пока не была установлена. Следующее заседание было запланировано на 6 июня.",
+      "published_at": "2025-04-25T13:30:00+03:00",
+      "retrieved_at": "2026-10-21T13:27:23.996353+00:00",
+      "retrieval_level": "curated_primary_facts",
+      "raw_sha256": "57ca8a2125f753a71579b2045c422d77303ccbdd55f7d2f294f1e629c40923e5",
+      "raw_bytes": 40815,
+      "summary_method": "human-written factual summary, checked against downloaded primary source; not full page text",
+      "date_limit": null
+    },
+    {
+      "key": "x5_annual",
+      "url": "https://www.x5.ru/wp-content/uploads/2026/03/x5_q4_2025_financial_results_rus.pdf",
+      "title": "X5 · годовые финансовые результаты 2025 · МСФО",
+      "text": "20 марта 2026 года X5 опубликовала годовые результаты за 2025 год. Консолидированная выручка по МСФО: 4 642 034 млн рублей за 2025 год; годовой рост — 18,8%. В отчёте указано, что консолидированная финансовая отчётность аудирована Б1. Выручка цифровых бизнесов за год составляла 285,7 млрд рублей, доля в консолидированной выручке — 6,2%. Скорректированная рентабельность EBITDA до МСФО 16 составляла 6,1%; чистый долг/EBITDA до МСФО 16 — 0,84х. Годовые и квартальные показатели, а также показатели до и после МСФО 16 в документе приведены отдельно.",
+      "published_at": "2026-03-20",
+      "retrieved_at": "2026-10-21T13:27:26.161994+00:00",
+      "retrieval_level": "curated_primary_facts",
+      "raw_sha256": "80554e7cffa17036491e56101f1a68f93d8868d15c6ed061a9cff1a105b4a4a0",
+      "raw_bytes": 1038024,
+      "summary_method": "human-written factual summary, checked against downloaded primary source; not full page text",
+      "date_limit": null
+    },
+    {
+      "key": "magnit",
+      "url": "https://www.magnit.com/ru/shareholders-and-investors/key-figures/",
+      "title": "Магнит · основные финансовые показатели · выручка 2025",
+      "text": "В разделе финансовых показателей Магнита опубликован годовой темп роста выручки за 2025 год: 15,3%. Компания отдельно публикует показатели за другие годы и кварталы. Темп выручки не является показателем прибыли или полной сравнительной оценкой эффективности бизнеса.",
+      "published_at": null,
+      "retrieved_at": "2026-10-21T13:27:24.969413+00:00",
+      "retrieval_level": "curated_primary_facts",
+      "raw_sha256": "728c966da99d3a95f4a4d0e28a31f2a4b520ca6b32383bc022b3ce4b3fb69877",
+      "raw_bytes": 52198,
+      "summary_method": "human-written factual summary, checked against downloaded primary source; not full page text",
+      "date_limit": "Date unknown for a mutable investor page",
+      "observation_end": "2025-12-31"
+    },
+    {
+      "key": "ynv",
+      "url": "https://nebius.com/newsroom/ynv-announces-successful-completion-of-the-divestment-of-its-russia-based-businesses",
+      "title": "Yandex N.V. · final closing of Russian business divestment · 15 July 2024",
+      "text": "On 15 July 2024 Yandex N.V. announced the second and final closing of the sale of its Russia-based businesses. It sold its remaining minority interest of approximately 28% in the target, fully disposing of its remaining interest. The second closing consideration included 94.9 million Class A shares and approximately USD 180 million in cash, paid in Chinese yuan outside Russia. Total transaction cash proceeds were USD 2.8 billion, with 162.5 million consideration shares. Retained international businesses were to develop under the Nebius Group name subject to shareholder approval.",
+      "published_at": "2024-07-15",
+      "retrieved_at": "2026-10-21T13:27:24.301319+00:00",
+      "retrieval_level": "curated_primary_facts",
+      "raw_sha256": "700ddc0bca16bfb1bdf95f8d9dc64dc5a7c58a45131568c9f2f70d761f815391",
+      "raw_bytes": 201180,
+      "summary_method": "human-written factual summary, checked against downloaded primary source; not full page text",
+      "date_limit": null
+    },
+    {
+      "key": "x5_bonds",
+      "url": "https://www.x5.ru/ru/news/x5-razmestila-korporativnye-obligaczii-na-summu-15-mlrd-rublej/",
+      "title": "X5 · размещение облигаций 003P-23 · 19 октября 2026",
+      "text": "19 октября 2026 года X5 сообщила о размещении рублёвых облигаций ООО ИКС 5 ФИНАНС серии 003P-23 объёмом 15 млрд рублей. Купон установлен на уровне 14,4% годовых, купонный период ежемесячный, оферта через 12 месяцев. Средства планировалось использовать на текущие расходы и общекорпоративные цели. Организатор — Банк Синара. В релизе названы рейтинги ruAAA, AAA (RU), AAA.ru.",
+      "published_at": "2026-10-19T15:10:00+03:00",
+      "retrieved_at": "2026-10-21T13:27:29.240216+00:00",
+      "retrieval_level": "curated_primary_facts",
+      "raw_sha256": "e81439c15ed7be888eb2b5051e70bf23d4f4d679e8c531dbe8ed8e2444a0e940",
+      "raw_bytes": 128204,
+      "summary_method": "human-written factual summary, checked against downloaded primary source; not full page text",
+      "date_limit": null
+    },
+    {
+      "key": "x5_preliminary",
+      "url": "https://www.x5.ru/ru/news/x5-obyavlyaet-o-roste-vyruchki-na-130-v-3-kv-2026-g/",
+      "title": "X5 · предварительные операционные результаты 3 квартала 2026",
+      "text": "16 октября 2026 года X5 объявила предварительные консолидированные операционные результаты и чистую розничную выручку за третий квартал и девять месяцев, завершившиеся 30 сентября 2026 года. Объявленный рост выручки в третьем квартале — 13,0% год к году. В примечании компании указано: результаты предварительные, аудиторы их не рассматривали. Это сообщение фиксирует дату и содержание раскрытия; само по себе оно не доказывает причину изменения биржевой цены.",
+      "published_at": "2026-10-16T10:00:00+03:00",
+      "retrieved_at": "2026-10-21T13:27:29.074047+00:00",
+      "retrieval_level": "curated_primary_facts",
+      "raw_sha256": "6e0d58f6cf60c7dd612931cc12216830beddc5bbbf87306a071987114a25f791",
+      "raw_bytes": 128503,
+      "summary_method": "human-written factual summary, checked against downloaded primary source; not full page text",
+      "date_limit": null
+    },
+    {
+      "key": "gazprom_board",
+      "url": "https://www.gazprom.ru/press/news/2025/may/article581520/",
+      "title": "Газпром · рекомендация совета директоров к собранию акционеров · 22 мая 2025",
+      "published_at": "2025-05-22",
+      "retrieved_at": "2026-10-21",
+      "retrieval_level": "official_search_excerpt",
+      "text": "22 мая 2025 года совет директоров Газпрома рекомендовал общему собранию акционеров не распределять прибыль по итогам 2024 года и не объявлять и не выплачивать дивиденды. Сообщение касалось подготовки заочного голосования общего собрания. В этой публикации зафиксирована рекомендация совета директоров; решение самого общего собрания в ней не приведено.",
+      "summary_method": "Paraphrase of indexed official release. Date cross-checked against the official investor listing. Full page could not be fetched directly.",
+      "direct_access_status": "timeout",
+      "date_provenance_url": "https://www.gazprom.ru/investors/"
+    }
+  ],
+  "structured_records": [
+    {
+      "name": "market_data",
+      "arguments": {
+        "symbol": "SBER",
+        "market": "shares",
+        "board": "TQBR",
+        "start": "2026-10-19",
+        "end": "2026-10-20"
+      },
+      "value": {
+        "history": {
+          "columns": [
+            "BOARDID",
+            "TRADEDATE",
+            "SHORTNAME",
+            "SECID",
+            "NUMTRADES",
+            "VALUE",
+            "OPEN",
+            "LOW",
+            "HIGH",
+            "LEGALCLOSEPRICE",
+            "WAPRICE",
+            "CLOSE",
+            "VOLUME",
+            "MARKETPRICE2",
+            "MARKETPRICE3",
+            "ADMITTEDQUOTE",
+            "MP2VALTRD",
+            "MARKETPRICE3TRADESVALUE",
+            "ADMITTEDVALUE",
+            "WAVAL",
+            "TRADINGSESSION",
+            "CURRENCYID",
+            "TRENDCLSPR",
+            "TRADE_SESSION_DATE"
+          ],
+          "data": [
+            [
+              "TQBR",
+              "2026-10-19",
+              "Сбербанк",
+              "SBER",
+              185084,
+              11597861509.86,
+              287.8,
+              286.35,
+              291.9,
+              287.5,
+              289.05,
+              290.7,
+              40124246,
+              289.45,
+              289.45,
+              null,
+              8103088629.98,
+              8103088629.98,
+              null,
+              0,
+              3,
+              "SUR",
+              1.19,
+              "2026-10-19"
+            ],
+            [
+              "TQBR",
+              "2026-10-20",
+              "Сбербанк",
+              "SBER",
+              141496,
+              7572164784.98,
+              290.9,
+              289.53,
+              294,
+              293.03,
+              292.44,
+              293.45,
+              25893463,
+              292.61,
+              292.61,
+              null,
+              5869562362.46,
+              5869562362.46,
+              null,
+              0,
+              3,
+              "SUR",
+              0.95,
+              "2026-10-20"
+            ]
+          ]
+        },
+        "history.cursor": {
+          "columns": [
+            "INDEX",
+            "TOTAL",
+            "PAGESIZE"
+          ],
+          "data": [
+            [
+              0,
+              2,
+              100
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "market_data",
+      "arguments": {
+        "symbol": "IMOEX",
+        "market": "index",
+        "board": "SNDX",
+        "start": "2026-10-19",
+        "end": "2026-10-20"
+      },
+      "value": {
+        "history": {
+          "columns": [
+            "BOARDID",
+            "SECID",
+            "TRADEDATE",
+            "SHORTNAME",
+            "NAME",
+            "CLOSE",
+            "OPEN",
+            "HIGH",
+            "LOW",
+            "VALUE",
+            "DURATION",
+            "YIELD",
+            "DECIMALS",
+            "CAPITALIZATION",
+            "CURRENCYID",
+            "DIVISOR",
+            "TRADINGSESSION",
+            "VOLUME",
+            "TRADE_SESSION_DATE",
+            "RECALC_DATE"
+          ],
+          "data": [
+            [
+              "SNDX",
+              "IMOEX",
+              "2026-10-19",
+              "Индекс МосБиржи",
+              "Индекс МосБиржи",
+              2455.22,
+              2454.85,
+              2465.69,
+              2420.45,
+              134336141710.07,
+              0,
+              0,
+              2,
+              6109327720401.018,
+              "RUB",
+              2488299883.6111,
+              "3",
+              null,
+              "2026-10-19",
+              null
+            ],
+            [
+              "SNDX",
+              "IMOEX",
+              "2026-10-20",
+              "Индекс МосБиржи",
+              "Индекс МосБиржи",
+              2472.26,
+              2459.18,
+              2474.4,
+              2447.33,
+              74028281444.79,
+              0,
+              0,
+              2,
+              6151724022459.147,
+              "RUB",
+              2488299883.6111,
+              "3",
+              null,
+              "2026-10-20",
+              null
+            ]
+          ]
+        },
+        "history.cursor": {
+          "columns": [
+            "INDEX",
+            "TOTAL",
+            "PAGESIZE"
+          ],
+          "data": [
+            [
+              0,
+              2,
+              100
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "market_data",
+      "arguments": {
+        "symbol": "X5",
+        "market": "shares",
+        "board": "TQBR",
+        "start": "2026-10-15",
+        "end": "2026-10-16"
+      },
+      "value": {
+        "history": {
+          "columns": [
+            "BOARDID",
+            "TRADEDATE",
+            "SHORTNAME",
+            "SECID",
+            "NUMTRADES",
+            "VALUE",
+            "OPEN",
+            "LOW",
+            "HIGH",
+            "LEGALCLOSEPRICE",
+            "WAPRICE",
+            "CLOSE",
+            "VOLUME",
+            "MARKETPRICE2",
+            "MARKETPRICE3",
+            "ADMITTEDQUOTE",
+            "MP2VALTRD",
+            "MARKETPRICE3TRADESVALUE",
+            "ADMITTEDVALUE",
+            "WAVAL",
+            "TRADINGSESSION",
+            "CURRENCYID",
+            "TRENDCLSPR",
+            "TRADE_SESSION_DATE"
+          ],
+          "data": [
+            [
+              "TQBR",
+              "2026-10-15",
+              "КЦ ИКС 5",
+              "X5",
+              24399,
+              1528316493.5,
+              2117,
+              2097.5,
+              2137.5,
+              2106.5,
+              2113.5,
+              2119,
+              723134,
+              2113.5,
+              2113.5,
+              null,
+              1340382565.5,
+              1340382565.5,
+              null,
+              0,
+              3,
+              "SUR",
+              0.09,
+              "2026-10-15"
+            ],
+            [
+              "TQBR",
+              "2026-10-16",
+              "КЦ ИКС 5",
+              "X5",
+              30584,
+              1568712229.5,
+              2119,
+              2100,
+              2163,
+              2134,
+              2141.5,
+              2145.5,
+              732518,
+              2143.5,
+              2143.5,
+              null,
+              1360458470.5,
+              1360458470.5,
+              null,
+              0,
+              3,
+              "SUR",
+              1.25,
+              "2026-10-16"
+            ]
+          ]
+        },
+        "history.cursor": {
+          "columns": [
+            "INDEX",
+            "TOTAL",
+            "PAGESIZE"
+          ],
+          "data": [
+            [
+              0,
+              2,
+              100
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "market_data",
+      "arguments": {
+        "symbol": "SU26238RMFS4",
+        "market": "bonds",
+        "board": "TQOB",
+        "start": "2026-10-20",
+        "end": "2026-10-20"
+      },
+      "value": {
+        "history": {
+          "columns": [
+            "BOARDID",
+            "TRADEDATE",
+            "SHORTNAME",
+            "SECID",
+            "NUMTRADES",
+            "VALUE",
+            "LOW",
+            "HIGH",
+            "CLOSE",
+            "LEGALCLOSEPRICE",
+            "ACCINT",
+            "WAPRICE",
+            "YIELDCLOSE",
+            "OPEN",
+            "VOLUME",
+            "MARKETPRICE2",
+            "MARKETPRICE3",
+            "ADMITTEDQUOTE",
+            "MP2VALTRD",
+            "MARKETPRICE3TRADESVALUE",
+            "ADMITTEDVALUE",
+            "MATDATE",
+            "DURATION",
+            "YIELDATWAP",
+            "IRICPICLOSE",
+            "BEICLOSE",
+            "COUPONPERCENT",
+            "COUPONVALUE",
+            "BUYBACKDATE",
+            "LASTTRADEDATE",
+            "FACEVALUE",
+            "CURRENCYID",
+            "CBRCLOSE",
+            "YIELDTOOFFER",
+            "YIELDLASTCOUPON",
+            "OFFERDATE",
+            "FACEUNIT",
+            "TRADINGSESSION",
+            "CALLOPTIONDATE",
+            "CALLOPTIONYIELD",
+            "CALLOPTIONDURATION",
+            "PUTOPTIONDATE",
+            "DATEYIELDFROMISSUER",
+            "TRADE_SESSION_DATE",
+            "ZSPREAD",
+            "ZSPREADATWAPRICE",
+            "BONDTYPE",
+            "BONDSUBTYPE",
+            "COUPON_DETAILS",
+            "FACEVALUE_TYPE"
+          ],
+          "data": [
+            [
+              "TQOB",
+              "2026-10-20",
+              "ОФЗ 26238",
+              "SU26238RMFS4",
+              12163,
+              548291853.86,
+              51.244,
+              51.614,
+              51.524,
+              51.476,
+              27.04,
+              51.461,
+              16.23,
+              51.48,
+              1065461,
+              51.463,
+              51.463,
+              null,
+              469754060.92,
+              469754060.92,
+              null,
+              "2041-05-15",
+              2472,
+              16.25,
+              null,
+              null,
+              7.1,
+              35.4,
+              null,
+              "2026-10-20",
+              1000,
+              "SUR",
+              null,
+              null,
+              null,
+              null,
+              "RUB",
+              3,
+              null,
+              null,
+              null,
+              null,
+              null,
+              "2026-10-20",
+              0.46,
+              0.48,
+              "Облигация с фиксированным (известным) купоном",
+              "До погашения",
+              "Фиксированный с известными купонами",
+              "Фиксированный"
+            ]
+          ]
+        },
+        "history.cursor": {
+          "columns": [
+            "INDEX",
+            "TOTAL",
+            "PAGESIZE"
+          ],
+          "data": [
+            [
+              0,
+              1,
+              100
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "cbr_data",
+      "arguments": {
+        "date": "2026-10-20",
+        "kind": "fx",
+        "currency": "USD"
+      },
+      "value": "<?xml version=\"1.0\" encoding=\"windows-1251\"?><ValCurs Date=\"20.10.2026\" name=\"Foreign Currency Market\"><Valute ID=\"R01010\"><NumCode>036</NumCode><CharCode>AUD</CharCode><Nominal>1</Nominal><Name>Австралийский доллар</Name><Value>57,7882</Value><VunitRate>57,7882</VunitRate></Valute><Valute ID=\"R01020A\"><NumCode>944</NumCode><CharCode>AZN</CharCode><Nominal>1</Nominal><Name>Азербайджанский манат</Name><Value>48,7355</Value><VunitRate>48,7355</VunitRate></Valute><Valute ID=\"R01030\"><NumCode>012</NumCode><CharCode>DZD</CharCode><Nominal>100</Nominal><Name>Алжирских динаров</Name><Value>61,6335</Value><VunitRate>0,616335</VunitRate></Valute><Valute ID=\"R01035\"><NumCode>826</NumCode><CharCode>GBP</CharCode><Nominal>1</Nominal><Name>Фунт стерлингов</Name><Value>110,6301</Value><VunitRate>110,6301</VunitRate></Valute><Valute ID=\"R01060\"><NumCode>051</NumCode><CharCode>AMD</CharCode><Nominal>100</Nominal><Name>Армянских драмов</Name><Value>22,9274</Value><VunitRate>0,229274</VunitRate></Valute><Valute ID=\"R01080\"><NumCode>048</NumCode><CharCode>BHD</CharCode><Nominal>1</Nominal><Name>Бахрейнский динар</Name><Value>220,2992</Value><VunitRate>220,2992</VunitRate></Valute><Valute ID=\"R01090B\"><NumCode>933</NumCode><CharCode>BYN</CharCode><Nominal>1</Nominal><Name>Белорусский рубль</Name><Value>27,6629</Value><VunitRate>27,6629</VunitRate></Valute><Valute ID=\"R01105\"><NumCode>068</NumCode><CharCode>BOB</CharCode><Nominal>10</Nominal><Name>Боливиано</Name><Value>70,8729</Value><VunitRate>7,08729</VunitRate></Valute><Valute ID=\"R01115\"><NumCode>986</NumCode><CharCode>BRL</CharCode><Nominal>1</Nominal><Name>Бразильский реал</Name><Value>16,3018</Value><VunitRate>16,3018</VunitRate></Valute><Valute ID=\"R01135\"><NumCode>348</NumCode><CharCode>HUF</CharCode><Nominal>100</Nominal><Name>Форинтов</Name><Value>25,5853</Value><VunitRate>0,255853</VunitRate></Valute><Valute ID=\"R01150\"><NumCode>704</NumCode><CharCode>VND</CharCode><Nominal>10000</Nominal><Name>Донгов</Name><Value>32,3218</Value><VunitRate>0,00323218</VunitRate></Valute><Valute ID=\"R01200\"><NumCode>344</NumCode><CharCode>HKD</CharCode><Nominal>1</Nominal><Name>Гонконгский доллар</Name><Value>10,5555</Value><VunitRate>10,5555</VunitRate></Valute><Valute ID=\"R01210\"><NumCode>981</NumCode><CharCode>GEL</CharCode><Nominal>1</Nominal><Name>Лари</Name><Value>31,8876</Value><VunitRate>31,8876</VunitRate></Valute><Valute ID=\"R01215\"><NumCode>208</NumCode><CharCode>DKK</CharCode><Nominal>1</Nominal><Name>Датская крона</Name><Value>12,4728</Value><VunitRate>12,4728</VunitRate></Valute><Valute ID=\"R01230\"><NumCode>784</NumCode><CharCode>AED</CharCode><Nominal>1</Nominal><Name>Дирхам ОАЭ</Name><Value>22,5597</Value><VunitRate>22,5597</VunitRate></Valute><Valute ID=\"R01235\"><NumCode>840</NumCode><CharCode>USD</CharCode><Nominal>1</Nominal><Name>Доллар США</Name><Value>82,8504</Value><VunitRate>82,8504</VunitRate></Valute><Valute ID=\"R01239\"><NumCode>978</NumCode><CharCode>EUR</CharCode><Nominal>1</Nominal><Name>Евро</Name><Value>93,2316</Value><VunitRate>93,2316</VunitRate></Valute><Valute ID=\"R01240\"><NumCode>818</NumCode><CharCode>EGP</CharCode><Nominal>10</Nominal><Name>Египетских фунтов</Name><Value>15,3569</Value><VunitRate>1,53569</VunitRate></Valute><Valute ID=\"R01270\"><NumCode>356</NumCode><CharCode>INR</CharCode><Nominal>100</Nominal><Name>Индийских рупий</Name><Value>87,4234</Value><VunitRate>0,874234</VunitRate></Valute><Valute ID=\"R01280\"><NumCode>360</NumCode><CharCode>IDR</CharCode><Nominal>10000</Nominal><Name>Рупий</Name><Value>45,8954</Value><VunitRate>0,00458954</VunitRate></Valute><Valute ID=\"R01300\"><NumCode>364</NumCode><CharCode>IRR</CharCode><Nominal>1000000</Nominal><Name>Иранских риалов</Name><Value>45,5444</Value><VunitRate>4,55444E-05</VunitRate></Valute><Valute ID=\"R01335\"><NumCode>398</NumCode><CharCode>KZT</CharCode><Nominal>100</Nominal><Name>Тенге</Name><Value>18,3249</Value><VunitRate>0,183249</VunitRate></Valute><Valute ID=\"R01350\"><NumCode>124</NumCode><CharCode>CAD</CharCode><Nominal>1</Nominal><Name>Канадский доллар</Name><Value>58,5350</Value><VunitRate>58,535</VunitRate></Valute><Valute ID=\"R01355\"><NumCode>634</NumCode><CharCode>QAR</CharCode><Nominal>1</Nominal><Name>Катарский риал</Name><Value>22,7611</Value><VunitRate>22,7611</VunitRate></Valute><Valute ID=\"R01370\"><NumCode>417</NumCode><CharCode>KGS</CharCode><Nominal>100</Nominal><Name>Сомов</Name><Value>94,7403</Value><VunitRate>0,947403</VunitRate></Valute><Valute ID=\"R01375\"><NumCode>156</NumCode><CharCode>CNY</CharCode><Nominal>1</Nominal><Name>Юань</Name><Value>12,3869</Value><VunitRate>12,3869</VunitRate></Valute><Valute ID=\"R01395\"><NumCode>192</NumCode><CharCode>CUP</CharCode><Nominal>10</Nominal><Name>Кубинских песо</Name><Value>34,5210</Value><VunitRate>3,4521</VunitRate></Valute><Valute ID=\"R01500\"><NumCode>498</NumCode><CharCode>MDL</CharCode><Nominal>10</Nominal><Name>Молдавских леев</Name><Value>46,4088</Value><VunitRate>4,64088</VunitRate></Valute><Valute ID=\"R01503\"><NumCode>496</NumCode><CharCode>MNT</CharCode><Nominal>1000</Nominal><Name>Тугриков</Name><Value>23,0370</Value><VunitRate>0,023037</VunitRate></Valute><Valute ID=\"R01520\"><NumCode>566</NumCode><CharCode>NGN</CharCode><Nominal>1000</Nominal><Name>Найр</Name><Value>62,1879</Value><VunitRate>0,0621879</VunitRate></Valute><Valute ID=\"R01530\"><NumCode>554</NumCode><CharCode>NZD</CharCode><Nominal>1</Nominal><Name>Новозеландский доллар</Name><Value>46,8643</Value><VunitRate>46,8643</VunitRate></Valute><Valute ID=\"R01535\"><NumCode>578</NumCode><CharCode>NOK</CharCode><Nominal>10</Nominal><Name>Норвежских крон</Name><Value>87,7560</Value><VunitRate>8,7756</VunitRate></Valute><Valute ID=\"R01540\"><NumCode>512</NumCode><CharCode>OMR</CharCode><Nominal>1</Nominal><Name>Оманский риал</Name><Value>215,4757</Value><VunitRate>215,4757</VunitRate></Valute><Valute ID=\"R01565\"><NumCode>985</NumCode><CharCode>PLN</CharCode><Nominal>1</Nominal><Name>Злотый</Name><Value>21,2579</Value><VunitRate>21,2579</VunitRate></Valute><Valute ID=\"R01580\"><NumCode>682</NumCode><CharCode>SAR</CharCode><Nominal>1</Nominal><Name>Саудовский риял</Name><Value>22,0934</Value><VunitRate>22,0934</VunitRate></Valute><Valute ID=\"R01585F\"><NumCode>946</NumCode><CharCode>RON</CharCode><Nominal>1</Nominal><Name>Румынский лей</Name><Value>17,4348</Value><VunitRate>17,4348</VunitRate></Valute><Valute ID=\"R01589\"><NumCode>960</NumCode><CharCode>XDR</CharCode><Nominal>1</Nominal><Name>СДР (специальные права заимствования)</Name><Value>112,3833</Value><VunitRate>112,3833</VunitRate></Valute><Valute ID=\"R01625\"><NumCode>702</NumCode><CharCode>SGD</CharCode><Nominal>1</Nominal><Name>Сингапурский доллар</Name><Value>64,7572</Value><VunitRate>64,7572</VunitRate></Valute><Valute ID=\"R01670\"><NumCode>972</NumCode><CharCode>TJS</CharCode><Nominal>10</Nominal><Name>Сомони</Name><Value>89,7125</Value><VunitRate>8,97125</VunitRate></Valute><Valute ID=\"R01675\"><NumCode>764</NumCode><CharCode>THB</CharCode><Nominal>10</Nominal><Name>Батов</Name><Value>24,7079</Value><VunitRate>2,47079</VunitRate></Valute><Valute ID=\"R01685\"><NumCode>050</NumCode><CharCode>BDT</CharCode><Nominal>100</Nominal><Name>Так</Name><Value>66,9740</Value><VunitRate>0,66974</VunitRate></Valute><Valute ID=\"R01700J\"><NumCode>949</NumCode><CharCode>TRY</CharCode><Nominal>10</Nominal><Name>Турецких лир</Name><Value>16,7707</Value><VunitRate>1,67707</VunitRate></Valute><Valute ID=\"R01710A\"><NumCode>934</NumCode><CharCode>TMT</CharCode><Nominal>1</Nominal><Name>Новый туркменский манат</Name><Value>23,6715</Value><VunitRate>23,6715</VunitRate></Valute><Valute ID=\"R01717\"><NumCode>860</NumCode><CharCode>UZS</CharCode><Nominal>10000</Nominal><Name>Узбекских сумов</Name><Value>68,7219</Value><VunitRate>0,00687219</VunitRate></Valute><Valute ID=\"R01720\"><NumCode>980</NumCode><CharCode>UAH</CharCode><Nominal>10</Nominal><Name>Гривен</Name><Value>18,4107</Value><VunitRate>1,84107</VunitRate></Valute><Valute ID=\"R01760\"><NumCode>203</NumCode><CharCode>CZK</CharCode><Nominal>10</Nominal><Name>Чешских крон</Name><Value>38,1975</Value><VunitRate>3,81975</VunitRate></Valute><Valute ID=\"R01770\"><NumCode>752</NumCode><CharCode>SEK</CharCode><Nominal>10</Nominal><Name>Шведских крон</Name><Value>83,6532</Value><VunitRate>8,36532</VunitRate></Valute><Valute ID=\"R01775\"><NumCode>756</NumCode><CharCode>CHF</CharCode><Nominal>1</Nominal><Name>Швейцарский франк</Name><Value>100,4856</Value><VunitRate>100,4856</VunitRate></Valute><Valute ID=\"R01800\"><NumCode>230</NumCode><CharCode>ETB</CharCode><Nominal>100</Nominal><Name>Эфиопских быров</Name><Value>51,5168</Value><VunitRate>0,515168</VunitRate></Valute><Valute ID=\"R01805F\"><NumCode>941</NumCode><CharCode>RSD</CharCode><Nominal>100</Nominal><Name>Сербских динаров</Name><Value>79,2510</Value><VunitRate>0,79251</VunitRate></Valute><Valute ID=\"R01810\"><NumCode>710</NumCode><CharCode>ZAR</CharCode><Nominal>10</Nominal><Name>Рэндов</Name><Value>50,3264</Value><VunitRate>5,03264</VunitRate></Valute><Valute ID=\"R01815\"><NumCode>410</NumCode><CharCode>KRW</CharCode><Nominal>1000</Nominal><Name>Вон</Name><Value>61,7181</Value><VunitRate>0,0617181</VunitRate></Valute><Valute ID=\"R01820\"><NumCode>392</NumCode><CharCode>JPY</CharCode><Nominal>100</Nominal><Name>Иен</Name><Value>52,4668</Value><VunitRate>0,524668</VunitRate></Valute><Valute ID=\"R02005\"><NumCode>104</NumCode><CharCode>MMK</CharCode><Nominal>1000</Nominal><Name>Кьятов</Name><Value>39,4526</Value><VunitRate>0,0394526</VunitRate></Valute></ValCurs>"
+    },
+    {
+      "name": "cbr_data",
+      "arguments": {
+        "date": "2026-10-20",
+        "kind": "key_rate",
+        "currency": "USD"
+      },
+      "value": {
+        "date": "2026-10-20",
+        "key_rate_percent_per_year": 14.0
+      }
+    },
+    {
+      "name": "cbr_data",
+      "arguments": {
+        "date": "2025-04-25",
+        "kind": "key_rate",
+        "currency": "USD"
+      },
+      "value": {
+        "date": "2025-04-25",
+        "key_rate_percent_per_year": 21.0
+      }
+    }
+  ],
+  "collection_errors": [
+    {
+      "url": "https://www.gazprom.ru/press/news/2025/may/article581520/",
+      "error": "direct_page_unavailable",
+      "message": "RF08 is supported by an indexed official excerpt; full direct page retrieval remains unavailable."
+    }
+  ],
+  "known_collection_cost_usd": 0,
+  "collection_cost_complete": true,
+  "policy": "Curated primary facts and raw numerical captures, no gold/rubrics. This track tests retrieval/analysis on a fixed corpus, not open-web search. Unknown dates and missing evidence are retained honestly.",
+  "point_in_time_limit": "Historical observations and later captures do not constitute a complete archive of what every page contained at the cutoff."
+}

@@ -42,6 +42,7 @@ def main():
             command.add_argument("--repeats", type=int, default=2)
             command.add_argument("--seed", type=int, default=42)
             command.add_argument("--ablation", choices=["no-events", "no-messages"])
+            command.add_argument("--evaluate", action="store_true", help="Run the separately billed blind judge after the benchmark")
     evaluate = commands.add_parser("eval", help="Blind quality judge, separately billed; keeps existing grades")
     evaluate.add_argument("batch", type=Path, help="Batch folder or batch.json")
     evaluate.add_argument("--force", action="store_true", help="Paid re-evaluation; preserves previous grades and their costs")
@@ -64,8 +65,11 @@ def main():
         elif args.command == "prepare":
             print(json.dumps(prepare_corpus(settings, args.dataset, args.ids, args.out, args.runs), ensure_ascii=False, indent=2))
         elif args.command == "bench":
-            print(run_benchmark(settings, args.dataset, args.ids, args.modes, args.repeats, args.runs,
-                                args.corpus, args.seed, args.ablation))
+            directory = run_benchmark(settings, args.dataset, args.ids, args.modes, args.repeats, args.runs,
+                                      args.corpus, args.seed, args.ablation)
+            if args.evaluate:
+                evaluate_batch(settings, directory, args.runs)
+            print(directory)
         elif args.command == "eval":
             print(evaluate_batch(settings, args.batch, args.runs, force=args.force))
     except (ConfigError, ValueError, OSError) as error:

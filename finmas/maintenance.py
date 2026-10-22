@@ -14,6 +14,7 @@ LEGAL_NAMES = {"license", "license.md", "license.txt", "notice", "notice.md", "n
                "copying", "copying.md", "attribution.md", "agents.md"}
 DOC_SUFFIXES = {".md", ".markdown", ".mdown", ".rst"}
 PACKAGE_MANIFESTS = {"manifest.json", "recordings_manifest.json"}
+OPERATIONAL_DOCS = {"readme.md", "checklist.md"}
 
 
 def cleanup_plan(root, runs_root=None):
@@ -34,7 +35,8 @@ def cleanup_plan(root, runs_root=None):
                 continue
             relative = path.relative_to(root)
             generated = relative.parts[0] in GENERATED_DIRS
-            document = path.suffix.lower() in DOC_SUFFIXES and name.lower() not in LEGAL_NAMES
+            operational = len(relative.parts) == 1 and name.lower() in OPERATIONAL_DOCS
+            document = path.suffix.lower() in DOC_SUFFIXES and name.lower() not in LEGAL_NAMES and not operational
             manifest = name.lower() in PACKAGE_MANIFESTS
             if generated or document or manifest:
                 paths.append(path)

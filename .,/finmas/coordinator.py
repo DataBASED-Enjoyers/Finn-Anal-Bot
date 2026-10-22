@@ -1,0 +1,307 @@
+"""A bounded supervisor with explicit assignments and a shared evidence board."""
+from concurrent.futures import ThreadPoolExecutor
+import json
+import re
+import threading
+
+from .core import BudgetExceeded
+from .tools import SCHEMAS, tool_schema
+
+
+from .agents import AgentCatalog, build_handoff
+
+
+def delegate_schema(catalog):
+    return tool_schema("delegate_research", "Create one instance of an agent template for a scoped task. Independent calls run in parallel; dependencies pass sourced handoffs. All instances share the global budget.", {
+        "task_id": {"type": "string"},
+        "role": {"type": "string", "enum": list(catalog.roles) + list(catalog.aliases)},
+        "goal": {"type": "string"},
+        "owns": {"type": "array", "items": {"type": "string"}, "minItems": 1, "maxItems": 6},
+        "max_calls": {"type": "integer", "minimum": 1, "maximum": catalog.execution["max_worker_calls"]},
+        "depends_on": {"type": "array", "items": {"type": "string"}},
+        "verification_of": {"type": "string"},
+        "reason": {"type": "string"},
+    }, ["task_id", "role", "goal", "owns", "max_calls", "reason"])
+
+
+class ScopedTools:
+    def __init__(self, tools, role, allowed_tools):
+        self.tools, self.role, self.allowed_tools = tools, role, set(allowed_tools)
+        self.source_ids = set()
+
+    def execute(self, name, arguments, actor):
+        if name not in self.allowed_tools:
+            result = {"error": "role_tool_denied", "message": self.role + " cannot use " + str(name)}
+            self.tools.journal.event("role_tool_denied", actor=actor, tool=name, result=result)
+            return result
+        result = self.tools.execute(name, arguments, actor)
+        def collect(value):
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    if key in {"id", "source_id"} and isinstance(item, str) and re.fullmatch(r"S\d+", item):
+                        with self.tools.lock:
+                            self.source_ids.add(item)
+                    collect(item)
+            elif isinstance(value, list):
+                for item in value:
+                    collect(item)
+        collect(result)
+        return result
+
+
+class Coordinator:
+    def __init__(self, client, tools, user, as_of, language, ablation=None):
+        self.client, self.tools, self.user = client, tools, user
+        self.as_of, self.language, self.ablation = as_of, language, ablation
+        self.catalog = getattr(client, "agent_catalog", None) or AgentCatalog()
+        self.jobs, self.owners, self.rejections = {}, {}, []
+        self.lock = threading.RLock()
+
+    def board(self, include_reports=False, report_limit=None):
+        with self.lock:
+            jobs = [{k: v for k, v in job.items() if include_reports or k not in {"report", "handoff"}}
+                    for job in self.jobs.values()]
+            if report_limit is not None:
+                for job in jobs:
+                    if "handoff" in job:
+                        job["handoff"] = self.compact_handoff(job["handoff"])
+                        job.pop("report", None)
+                    if "report" in job:
+                        job["report_is_truncated"] = len(job["report"]) > report_limit
+                        job["report"] = job["report"][:report_limit]
+            return {"route": "team" if jobs else "direct", "tasks": jobs,
+                    "fact_owners": dict(self.owners), "rejections": list(self.rejections),
+                    "catalog_sha256": self.catalog.sha256, "execution": self.catalog.execution}
+
+    def save(self):
+        with self.lock:
+            self.client.journal.write_json("coordination.json", self.board(include_reports=True))
+            self.client.journal.write_json("handoffs.json", {k: j["handoff"] for k, j in self.jobs.items() if "handoff" in j})
+
+    def reject(self, call, reason):
+        result = {"error": "assignment_rejected", "message": str(reason)}
+        self.rejections.append({"tool_call_id": call.get("id"), **result})
+        self.client.journal.event("assignment_rejected", actor="coordinator", **result)
+        return result
+
+    def register(self, args, all_ids, capacity):
+        if not isinstance(args, dict):
+            raise ValueError("Assignment must be an object")
+        identifier, role = args.get("task_id"), args.get("role")
+        if not isinstance(identifier, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,32}", identifier):
+            raise ValueError("task_id must be 1..32 letters/digits/dashes")
+        if identifier in self.jobs or len(self.jobs) >= self.catalog.execution["max_tasks"]:
+            raise ValueError("task_id already exists or task limit reached")
+        spec = self.catalog.spec(role)
+        template = self.catalog.resolve(role)
+        if self.ablation == "no-events" and template == "news":
+            raise ValueError("Role is unavailable")
+        goal, reason = args.get("goal"), args.get("reason")
+        if not isinstance(goal, str) or not 1 <= len(goal) <= 1400 or not isinstance(reason, str) or not 1 <= len(reason) <= 600:
+            raise ValueError("A bounded goal and concrete reason are required")
+        owns, dependencies = args.get("owns"), args.get("depends_on", [])
+        if not isinstance(owns, list) or not 1 <= len(owns) <= 6 or not all(isinstance(k, str) and 1 <= len(k) <= 160 for k in owns):
+            raise ValueError("owns must contain 1..6 stable fact keys")
+        owns = list(dict.fromkeys(k.strip().casefold() for k in owns))
+        if not all(owns):
+            raise ValueError("Empty fact key")
+        if not isinstance(dependencies, list) or not all(isinstance(k, str) and k in all_ids and k != identifier for k in dependencies):
+            raise ValueError("Unknown or self dependency")
+        verified = args.get("verification_of")
+        if spec.get("requires_dependencies") and not dependencies:
+            raise ValueError("This analysis/writing/checking role needs explicit dependencies")
+        if template == "verification":
+            if not verified or verified not in dependencies:
+                raise ValueError("Verification needs verification_of and a dependency on its owner")
+            original = self.jobs.get(verified)
+            if original is None or not set(owns) <= set(original["owns"]):
+                raise ValueError("Verification must check facts owned by the named existing/earlier task")
+        elif verified or any(k in self.owners for k in owns):
+            raise ValueError("Fact already has an owner; use an explicit dependent verification")
+        quota = args.get("max_calls")
+        if type(quota) is not int or not 1 <= quota <= self.catalog.execution["max_worker_calls"] or quota > capacity:
+            raise ValueError("Worker call quota exceeds remaining shared capacity")
+        job = {"task_id": identifier, "role": role, "goal": goal, "owns": owns,
+               "depends_on": list(dict.fromkeys(dependencies)), "verification_of": verified,
+               "reason": reason, "max_calls": quota, "status": "queued",
+               "template": template, "role_title": spec["title"], "allowed_tools": sorted(spec["tools"])}
+        self.jobs[identifier] = job
+        if template != "verification":
+            self.owners.update({k: identifier for k in owns})
+        self.client.journal.event("task_assigned", actor="coordinator", assignment=job.copy())
+        return job
+
+    def worker(self, job):
+        from .pipeline import agent, user_message
+        actor = job["role"] + ":" + job["task_id"]
+        with self.lock:
+            job["status"] = "running"
+        self.save()
+        self.client.journal.event("task_started", actor=actor, task_id=job["task_id"])
+        try:
+            dependencies = [self.jobs[k] for k in job["depends_on"]]
+            if any(p["status"] != "completed" for p in dependencies):
+                raise ValueError("Dependency did not complete")
+            extra = {"owned_facts": job["owns"], "reason": job["reason"],
+                     "dependency_results": [self.job_result(p) for p in dependencies],
+                     "known_sources": [{k: s.get(k) for k in ["id", "title", "retrieval_level"]}
+                                       for s in self.tools.evidence()]}
+            if self.ablation == "no-messages":
+                for p in extra["dependency_results"]:
+                    p.pop("report", None)
+                    p.pop("handoff", None)
+            instruction = self.catalog.prompt(job["role"]) + "\nOnly address your assignment and owned facts. Use read focus for exact metrics/periods.\n" + self.catalog.handoff
+            if job["template"] == "writer":
+                instruction += "\n" + self.catalog.report_instruction
+            schemas = [s for s in SCHEMAS if s["function"]["name"] in job["allowed_tools"]]
+            scoped = ScopedTools(self.tools, job["role"], job["allowed_tools"])
+            report = agent(self.client, scoped,
+                           user_message(job["goal"], self.as_of, self.language), actor,
+                           instruction, job["max_calls"], extra=extra, schemas=schemas, finish_memo=True,
+                           memo_cap=3200 if job["template"] == "writer" else 1600)
+            with self.tools.lock:
+                records = [{k: r[k] for k in ["name", "arguments", "result"]} for r in self.tools.records
+                           if r.get("actor") == actor and r.get("name") in {"calculate", "cbr_data", "market_data"} and "result" in r]
+            # Only the template and assignment are repeated; histories remain local.
+            handoff = build_handoff(job, report, self.tools.evidence(include_excluded=True), scoped.source_ids, records)
+            if actor in self.client.truncated_actors:
+                handoff["issues"].append("worker_output_truncated")
+            with self.lock:
+                job.update(status="completed", report=report, handoff=handoff, source_ids=handoff["source_ids"])
+            self.client.journal.event("agent_handoff", actor=actor, task_id=job["task_id"],
+                                      format=handoff["format"], source_ids=handoff["source_ids"], issues=handoff["issues"])
+        except Exception as error:
+            with self.lock:
+                job.update(status="failed", error=self.client.settings.redact(error))
+        self.client.journal.event("task_finished", actor=actor, task_id=job["task_id"], status=job["status"])
+        self.save()
+        return self.job_result(job)
+
+    def job_result(self, job):
+        result = {k: v for k, v in job.items() if k in {"task_id", "role", "status", "source_ids", "report", "handoff", "error"}}
+        if self.ablation == "no-messages":
+            result.pop("report", None)
+            result.pop("handoff", None)
+        elif "report" in result:
+            result["report_is_truncated"] = len(result["report"]) > 2400
+            result["report"] = result["report"][:2400]
+        if "handoff" in result:
+            result["handoff"] = self.compact_handoff(result["handoff"])
+            result.pop("report", None)
+        return result
+
+    @staticmethod
+    def compact_handoff(handoff):
+        result = {k: v for k, v in handoff.items() if k not in {"summary_markdown", "structured_results"}}
+        # Calculations have no source page to read. Preserve their actual tool
+        # result for dependent agents even when a one-call task had no summary.
+        result["structured_results"] = []
+        for record in handoff.get("structured_results", [])[-4:]:
+            raw = json.dumps(record["result"], ensure_ascii=False)
+            result["structured_results"].append({"tool": record["name"], "arguments": record["arguments"],
+                "result_excerpt": raw[:1500], "is_truncated": len(raw) > 1500})
+        return result
+
+    def dispatch(self, calls):
+        results, pending, public = {}, {}, []
+        parsed = []
+        for call in calls:
+            try:
+                name = call["function"]["name"]
+                args = json.loads(call["function"]["arguments"])
+                parsed.append((call, name, args))
+            except (KeyError, ValueError, TypeError) as error:
+                results[call.get("id")] = self.reject(call, error)
+        all_ids = set(self.jobs) | {args.get("task_id") for _, name, args in parsed
+                                  if name == "delegate_research" and isinstance(args, dict) and isinstance(args.get("task_id"), str)}
+        capacity = self.client.budget.limits.model_calls - self.client.budget.snapshot()["model_calls"] - 1
+        for call, name, args in parsed:
+            if name != "delegate_research":
+                public.append((call, name, args))
+                continue
+            try:
+                job = self.register(args, all_ids, capacity)
+                capacity -= job["max_calls"]
+                pending[job["task_id"]] = (call, job)
+            except (TypeError, ValueError) as error:
+                results[call["id"]] = self.reject(call, error)
+        # Topological waves. Independent tasks in a wave run concurrently.
+        # A cycle or rejected predecessor becomes an explicit error, never a wait.
+        while pending or public:
+            ready = [(call, job) for _, (call, job) in pending.items()
+                     if all(d in self.jobs and self.jobs[d]["status"] in {"completed", "failed"} for d in job["depends_on"])]
+            if not ready and not public:
+                for call, job in pending.values():
+                    job.update(status="failed", error="Unresolved/cyclic dependency")
+                    results[call["id"]] = self.job_result(job)
+                break
+            with ThreadPoolExecutor(max_workers=self.catalog.execution["max_parallel"]) as pool:
+                operations = [(call, pool.submit(self.worker, job)) for call, job in ready]
+                operations += [(call, pool.submit(self.tools.execute, name, args, "coordinator")) for call, name, args in public]
+                for call, future in operations:
+                    results[call["id"]] = future.result()
+            for _, job in ready:
+                pending.pop(job["task_id"])
+            public = []
+        self.save()
+        return [{"role": "tool", "tool_call_id": call["id"],
+                 "content": json.dumps(results[call["id"]], ensure_ascii=False)} for call in calls]
+
+    def context(self):
+        evidence, remaining = [], 16000
+        for source in self.tools.evidence():
+            item = source.copy()
+            text = item.get("text", "")
+            item["text"] = text[:min(2400, remaining)]
+            remaining -= len(item["text"])
+            item["text_is_truncated"] = item.get("text_is_truncated", False) or len(item["text"]) < len(text)
+            evidence.append(item)
+        structured, remaining = [], 6000
+        with self.tools.lock:
+            records = list(self.tools.records)
+        for record in records:
+            if "result" not in record or record.get("name") not in {"calculate", "cbr_data", "market_data"} or record.get("result", {}).get("error"):
+                continue
+            raw = json.dumps(record["result"], ensure_ascii=False)
+            excerpt = raw[:min(3000, remaining)]
+            remaining -= len(excerpt)
+            if excerpt:
+                structured.append({"tool": record["name"], "arguments": record["arguments"],
+                                   "result_json_excerpt": excerpt, "is_truncated": len(excerpt) < len(raw)})
+        return {"coordination": self.board(include_reports=self.ablation != "no-messages", report_limit=2400),
+                "evidence": evidence, "retrieval_errors": self.tools.errors,
+                "shared_structured_results": structured, "evidence_text_limit_chars": 16000}
+
+    def run(self):
+        from .pipeline import COMMON, FINAL
+        prompt = self.catalog.common + "\n" + self.catalog.coordinator + "\nAvailable templates:\n" + json.dumps(self.catalog.public(), ensure_ascii=False)
+        if self.ablation == "no-events":
+            prompt += "\nAblation: the events role is disabled. Do not assign it."
+        messages = [{"role": "system", "content": prompt}, {"role": "user", "content": self.user}]
+        schemas = SCHEMAS + [delegate_schema(self.catalog)]
+        self.save()
+        while self.client.budget.snapshot()["model_calls"] < self.client.budget.limits.model_calls - 1:
+            available = self.client.budget.limits.model_calls - self.client.budget.snapshot()["model_calls"] - 2
+            messages.append({"role": "user", "content": json.dumps({
+                "worker_call_capacity_after_this_turn": max(0, available),
+                "remaining_tool_calls": self.client.budget.limits.tool_calls - self.client.budget.snapshot()["tool_calls"],
+                "board": self.board(), "instruction": "Review completed assignments and gaps. Delegate only if capacity remains. A final writing call is reserved."}, ensure_ascii=False)})
+            try:
+                message = self.client.chat(messages, tools=schemas, actor="coordinator", output_cap=1200)
+            except BudgetExceeded:
+                break
+            messages.append(message)
+            if message.get("tool_calls"):
+                messages.extend(self.dispatch(message["tool_calls"]))
+            elif (message.get("content") or "").strip():
+                break
+        self.client.journal.event("phase", actor="coordinator", phase="writing")
+        # A fresh writer context prevents replaying every tool response and plan.
+        final_messages = [{"role": "system", "content": self.catalog.common + "\n" + self.catalog.report_instruction},
+                          {"role": "user", "content": self.user},
+                          {"role": "user", "content": json.dumps(self.context(), ensure_ascii=False)}]
+        message = self.client.chat(final_messages, actor="coordinator", final=True,
+                                   output_cap=self.client.settings.params.get("max_tokens", 4096))
+        report = message.get("content") or ""
+        self.client.journal.event("agent_finished", actor="coordinator", report=report)
+        return report
