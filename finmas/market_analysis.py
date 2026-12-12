@@ -7,13 +7,14 @@ import json
 import re
 from urllib.parse import urlencode, urlsplit
 
+from .article import CITATION_GROUP, cited_source_ids, insert_checked_sections
 from .timepolicy import MOSCOW, requested_dates
 
 
 CLOSE_RECORD = "equity_close_series"
 ANALYSIS_TOOLS = {"price_streaks", "holding_period_return"}
 MARKET_INSTRUCTION = (
-    "Checked market results will be placed after the heading. Use their scope for the conclusion, "
+    "Checked market results will be placed after the opening answer. Use their scope for the conclusion, "
     "and leave their numbers and dates to the inserted table. Do not repeat the same quote search or "
     "argue that those inputs are missing. For a broader comparison, spend the answer on the other "
     "requested evidence and show accounting definitions and relevant limitations."
@@ -305,7 +306,7 @@ def article_word_limit(instruction):
 
 
 def markdown_word_count(text):
-    text = re.sub(r"\[S\d+\]", "", text)
+    text = CITATION_GROUP.sub("", text)
     return sum(any(char.isalnum() for char in token) for token in text.split())
 
 
@@ -342,7 +343,7 @@ def candle_level_article(article, tools, language, question):
     if not studies:
         return None
     candle_urls = {urlsplit(sources[sid]["url"])[:3] for sid in candle_ids}
-    cited = set(re.findall(r"\[(S\d+)\]", article))
+    cited = cited_source_ids(article)
     if any(urlsplit(sources[sid]["url"])[:3] not in candle_urls for sid in cited & sources.keys()):
         return None
 
@@ -388,10 +389,16 @@ def candle_level_article(article, tools, language, question):
         timing = f"{first_hour:02d}:00–{last_hour:02d}:00"
         rebound = decimal(upper) * (1 + decimal(rebound_pct) / 100)
         bounces, breaks, unresolved = (counts[key] for key in ("bounce", "break", "unresolved"))
-        sections.append(f"## {symbol}, {start} — {end} · {amount(lower)}–{amount(upper)} {currency}")
+        title = f"{symbol}, {start} — {end} · {amount(lower)}–{amount(upper)} {currency}"
+        section_depth = "##" if len(studies) == 1 else "###"
+        if len(studies) == 1:
+            sections[0] = "# " + title
+        else:
+            sections.append("## " + title)
         if ru:
             sections.append(f"Касаний **{len(result['contacts'])}**. Отскоков **{bounces}**, пробоев **{breaks}**, "
                             f"неопределённых исходов **{unresolved}**. {source}")
+            sections.append(f"{section_depth} Как проверяли уровень")
             scope = ("Свечи основной сессии" if session == "moex_main" else "Свечи буднего расширенного окна")
             sections.append(f"{scope} начинаются в {timing} МСК. {schedule}".rstrip())
             sections.append(f"На каждый будний день берётся первое касание: предыдущее закрытие выше {amount(upper)} {currency}, "
@@ -402,6 +409,7 @@ def candle_level_article(article, tools, language, question):
         else:
             sections.append(f"**{len(result['contacts'])}** touches, **{bounces}** bounces, "
                             f"**{breaks}** breaks, **{unresolved}** unresolved. {source}")
+            sections.append(f"{section_depth} How the level was tested")
             scope = "Main-session bars" if session == "moex_main" else "Weekday extended-window bars"
             sections.append(f"{scope} start at {timing} Moscow time. {schedule}".rstrip())
             sections.append(f"Each weekday uses its first touch: the prior close must be above {amount(upper)} {currency}, "
@@ -410,18 +418,44 @@ def candle_level_article(article, tools, language, question):
                             f"{amount(rebound)} {currency} counts as a bounce and the first close below "
                             f"{amount(lower)} {currency} counts as a break, within the specified window. {source}")
             columns = "| Touch (Moscow) | Prior close | Bar low | Outcome |"
-        table = [columns, "|---|---|---|---|"]
+        show_closes = any(row.get("checked_closes") for row in result["contacts"])
+        if show_closes:
+            columns += " Закрытия в окне |" if ru else " Closes in the window |"
+        table = [columns, "|" + "---|" * (4 + show_closes)]
         for row in result["contacts"]:
             at = datetime.fromisoformat(row["contact"])
             timestamp = at.strftime("%d.%m.%Y %H:%M" if ru else "%Y-%m-%d %H:%M")
             outcome = outcome_labels[row["outcome"]]
             if decision := row["decision"]:
                 outcome += f" ({datetime.fromisoformat(decision['at']).strftime('%H:%M')}, {amount(decision['close'])} {currency})"
-            table.append(f"| {timestamp} | {amount(row['previous_close'])} {currency} | "
-                         f"{amount(row['low'])} {currency} | {outcome} |")
+            line = (f"| {timestamp} | {amount(row['previous_close'])} {currency} | "
+                    f"{amount(row['low'])} {currency} | {outcome} {source} |")
+            if show_closes:
+                checked = [f"{datetime.fromisoformat(bar['at']).strftime('%H:%M')} · {amount(bar['close'])} {currency}"
+                           for bar in row.get("checked_closes", [])]
+                line += " " + (", ".join(checked) or "—") + " |"
+            table.append(line)
         if result["contacts"]:
+            heading = "Касания и исходы по свечам" if ru else "Touches and observed outcomes"
+            sections.append(f"{section_depth} {heading}")
             sections.append("\n".join(table))
-    sections.append(attribution)
+        if unresolved and show_closes:
+            # Illustrate the first unresolved window from the observed closes.
+            sample = next(row for row in result["contacts"] if row["outcome"] == "unresolved")
+            if closes := sample.get("checked_closes"):
+                high = max(decimal(bar["close"]) for bar in closes)
+                gap = rebound - high
+                if gap > 0:
+                    day = datetime.fromisoformat(sample["contact"]).strftime("%d.%m.%Y" if ru else "%Y-%m-%d")
+                    text = (f"{day} самое высокое закрытие в окне было {amount(high)} {currency}, "
+                            f"на {amount(gap)} {currency} ниже порога отскока. {source}" if ru else
+                            f"On {day}, the highest close in the window was {amount(high)} {currency}, "
+                            f"{amount(gap)} {currency} below the bounce threshold. {source}")
+                    sections.append(text)
+        if not result["contacts"]:
+            sections.append(("В этом периоде не было наблюдений реакции после касания." if ru else
+                             "This period contains no observed price response to a qualifying touch.") + " " + source)
+    sections.extend(("## Что позволяет заключить проверка" if ru else "## What the study establishes", attribution))
     return "\n\n".join(sections)
 
 
@@ -485,8 +519,5 @@ def render_market_analyses(article, results, language):
                 if ru else f"{start} to {end}, regular session. Price return = (P₁ − P₀) / P₀, total return = (P₁ + D − P₀) / P₀. "
                 "Cash entitlement is measured after entry through the last date, before taxes and fees, without reinvestment.")
         blocks.append("\n\n".join([f"## {heading}", text, "\n".join(table)] + ([" ".join(notes)] if notes else [])))
-    head, _, body = article.strip().partition("\n")
-    if not head.startswith("# "):
-        body = article.strip()
-        head = "# Анализ рынка" if ru else "# Market analysis"
-    return "\n\n".join(t for t in [head, *blocks, body.lstrip()] if t)
+    heading = "# Анализ рынка" if ru else "# Market analysis"
+    return insert_checked_sections(article, blocks, heading)

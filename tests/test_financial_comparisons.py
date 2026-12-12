@@ -68,6 +68,8 @@ class HandoffAndComparisonTests(unittest.TestCase):
             self.assertIn("50.00% [S", text)
             self.assertIn("40.00% [S", text)
             self.assertEqual(text.count("Liabilities-to-assets ratio by fiscal year"), 1)
+            self.assertLess(text.index("The periods and accounting definitions are aligned."),
+                            text.index("Liabilities-to-assets ratio by fiscal year"))
 
     def test_unadjusted_quarterly_series_requires_declared_period_and_gaap(self):
         source = {"id": "S1", "title": "Example GAAP", "temporal_status": "within_cutoff",

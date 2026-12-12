@@ -18,7 +18,7 @@ from . import __version__
 from .core import Journal, Limits, utc_now
 from .agents import AgentCatalog
 from .experiments import DATASETS, evaluate_batch, load_tasks, prepare_corpus, run_benchmark
-from .pipeline import run_research, MAS_ABLATIONS, REVIEW_ABLATIONS
+from .pipeline import article_markdown, run_research, MAS_ABLATIONS, REVIEW_ABLATIONS
 from .rendering import article_fragments, article_html
 from .timepolicy import TimePolicy, timestamp
 
@@ -275,9 +275,15 @@ def make_server(settings, runs_root, port=8000):
             if match:
                 directory, filename = locate(match[1]), match[2]
                 file = directory / filename
-                if filename == "article.html" and (directory / "draft.md").exists():
+                draft = directory / "draft.md"
+                if filename in {"article.html", "article.md"} and draft.is_file():
+                    report = draft.read_text(encoding="utf-8")
+                    sources = read_json(directory / "sources.json", [])
+                    if filename == "article.md":
+                        body = article_markdown(report, sources)
+                        return self.send(200, settings.redact(body).encode(), "text/plain; charset=utf-8")
                     run = run_view(directory, match[1])
-                    body = article_html((directory / "draft.md").read_text(encoding="utf-8"), read_json(directory / "sources.json", []), run.get("question", "FinMAS"), run.get("notices"), metadata=run)
+                    body = article_html(report, sources, run.get("question", "FinMAS"), run.get("notices"), metadata=run)
                     return self.send(200, settings.redact(body).encode(), "text/html; charset=utf-8")
                 if file.exists():
                     media = "application/json" if file.suffix == ".json" else "text/plain"

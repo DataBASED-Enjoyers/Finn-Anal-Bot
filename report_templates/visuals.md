@@ -1,9 +1,11 @@
 # Evidence-linked visual report blocks
 
-The final answer is Markdown. For supported numerical questions, place ONE
-```finmas-report``` fenced JSON block after the opening paragraph. This is data,
-not HTML or JavaScript. The application renders a Northstar-style report. The same
-contract applies to Workflow, Single and MAS; no extra formatting model call.
+The final answer is a complete Markdown article. An optional
+```finmas-report``` fenced JSON block after the opening paragraph can illustrate
+a small supported comparison, series or calculation. Use a cited Markdown table
+for a reconciliation or any calculation whose inputs and results exceed 12 metrics.
+Put essential figures and explanations in the article. An optional visual must not
+be the only place that contains them. This contract applies to Workflow, Single and MAS.
 
 Shape (replace descriptions with real values; never copy example numbers):
 ```json
@@ -78,7 +80,8 @@ Rules:
   prove source support. Preserve substantive limitations in the article.
 
 Follow the block with interpretation, evidence chronology and limitations only when
-useful. Keep the whole final answer within the output budget; prefer fewer supported
+useful. Explain the relevant change, comparison or turning point using its cited inputs.
+Keep the whole final answer within the output budget; prefer fewer supported
 metrics over a large unfinished block. Never append a fabricated bibliography.
 Numerical contract: a formula producing a percentage must multiply a ratio by
 100: (current / previous - 1) * 100. Percentage-point gaps subtract these

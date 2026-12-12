@@ -4,17 +4,23 @@ import re
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from markdown_it import MarkdownIt
+from .article import link_citations
 from .net import safe_url
 from .reporting import FENCE, validate_block, render_block, visual_validation
 
 
 def article_fragments(report, sources):
-    known = {s["id"] for s in sources}
-    linked = re.sub(r"\[(S\d+)\](?!\()", lambda m: f"[{m[1]}](#source-{m[1]})" if m[1] in known else m[0], report)
+    targets = {s["id"]: f"#source-{s['id']}" for s in sources}
     parser = MarkdownIt("commonmark", {"html": False}).enable("table").disable("image")
-    tokens = parser.parse(linked)
+    env = {}
+    tokens = parser.parse(report, env)
     toc, sequence, lead, visual_html = [], 0, False, {}
     for index, token in enumerate(tokens):
+        if token.type == "inline":
+            linked = link_citations(token.content, targets)
+            if linked != token.content:
+                token.children = []
+                parser.inline.parse(linked, parser, env, token.children)
         if token.type == "fence" and token.info.strip() == FENCE:
             token.type = "html_block"
             marker = f'<!--finmas-visual-{index}-->'
@@ -34,7 +40,7 @@ def article_fragments(report, sources):
             text = tokens[index + 1].content.strip()
             if re.fullmatch(r"[+−–\-]?[\d\s.,]+(?:\s*(?:%|₽|руб\.?|млн|млрд|RUB|USD|EUR|п\.?\s*п\.?))*", text):
                 token.attrSet("class", "numeric-cell")
-    rendered = parser.renderer.render(tokens, parser.options, {})
+    rendered = parser.renderer.render(tokens, parser.options, env)
     rendered = re.sub(r'<a href="#source-(S\d+)">', r'<a class="citation" data-source="\1" href="#source-\1">', rendered)
     def table(match):
         count = len(re.findall(r"<th(?:\s|>)", match[1].split("</thead>")[0]))
@@ -42,7 +48,8 @@ def article_fragments(report, sources):
     rendered = re.sub(r"<table>([\s\S]*?)</table>", table, rendered)
     for marker, body in visual_html.items():
         rendered = rendered.replace(marker, body)
-    return {"html": rendered, "toc": toc, "visuals": visual_validation(report, sources)}
+    cited = sorted(set(re.findall(r'data-source="(S\d+)"', rendered)) & targets.keys())
+    return {"html": rendered, "toc": toc, "visuals": visual_validation(report, sources), "linked_source_ids": cited}
 
 
 EXPORT_CSS = """*{box-sizing:border-box}body{margin:0;background:#edf1ed;color:#23382f;font:16px/1.8 system-ui,sans-serif}
@@ -65,9 +72,10 @@ EXPORT_CSS += "\n" + (Path(__file__).parent / "web/report.css").read_text(encodi
 
 
 def article_html(report, sources, title="FinMAS", notices=None, metadata=None):
-    body = article_fragments(report, sources)["html"]
+    fragments = article_fragments(report, sources)
+    body = fragments["html"]
     banner = "".join('<div class="notice">' + html.escape(n) + "</div>" for n in (notices or []))
-    cited = set(re.findall(r'data-source="(S\d+)"', body))
+    cited = set(fragments["linked_source_ids"])
     ordered = sorted(sources, key=lambda s: (s["id"] not in cited, int(s["id"][1:])))
     evidence = '<h2 class="sources-heading">Источники и доказательства</h2>'
     levels = {"structured_api": "Числовые данные API", "full_page": "Извлечённая страница", "extracted_pdf": "Извлечённый PDF",

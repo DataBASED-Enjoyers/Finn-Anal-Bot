@@ -2,6 +2,7 @@
 from decimal import Decimal
 import re
 
+from .article import insert_checked_sections
 from .core import BudgetExceeded
 from .tools import tool_schema
 
@@ -35,9 +36,10 @@ MARKET_LOOKUP = (
     "the ticker, exact trading date and missing field (e.g. trading volume); use a published series when available."
 )
 CHECKED_WRITING = (
-    "The harness will place the completed financial comparison from checked_calculations after your heading. "
-    "Write the heading and brief interpretation. Leave all numeric outputs of that comparison to the supplied table. "
-    "Support any additional factual claims with source IDs. Omit a chart or duplicate table for the checked comparison. "
+    "The harness will place the checked financial table after the opening answer. "
+    "Lead with the result and explain which changes or definitions account for it when supported by sources. "
+    "Leave the detailed figures and formulas to the supplied table. Cite the sources for any additional findings "
+    "and distinguish what the measure captures from what it cannot establish. Omit a duplicate table or chart. "
     "For unresolved comparisons distinguish requested metrics from other periods/accounting bases."
 )
 
@@ -266,11 +268,5 @@ def render_comparisons(article, comparisons, language):
                 values.append(f"{row['gap_pp']:+.2f}")
             table.append("| " + " | ".join(values) + " |")
         blocks.append("\n".join([f"## {caption}", "", *table, "", formula]))
-    if not blocks:
-        return article
-    result = "\n\n".join(blocks)
-    heading, separator, body = article.strip().partition("\n")
-    if separator and heading.startswith("# "):
-        return heading + "\n\n" + result + "\n\n" + body.lstrip()
     title = "# Проверенное сравнение" if ru else "# Verified comparison"
-    return title + "\n\n" + result + ("\n\n" + article.strip() if article.strip() else "")
+    return insert_checked_sections(article, blocks, title)

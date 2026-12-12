@@ -35,6 +35,20 @@ def compared():
 
 
 class ReportingTests(unittest.TestCase):
+    def test_grouped_citations_resolve_in_validation_html_and_markdown(self):
+        report = "# Source comparison\n\nSupported by both disclosures [S1; S2]."
+        check = validate_citations(report, SOURCES)
+        self.assertEqual(check["cited_source_ids"], ["S1", "S2"])
+        self.assertEqual(check["unknown_source_ids"], [])
+        preview = article_fragments(report, SOURCES)
+        self.assertEqual(preview["linked_source_ids"], ["S1", "S2"])
+        self.assertIn('data-source="S1"', preview["html"])
+        self.assertIn('data-source="S2"', preview["html"])
+        self.assertIn('id="source-S2"', article_html(report, SOURCES))
+        markdown = article_markdown(report, SOURCES)
+        self.assertIn("[S1](<https://example.org/a>)[S2](<https://example.org/b>)", markdown)
+        self.assertEqual(validate_citations("Unsupported ID [S1, S99]", SOURCES)["unknown_source_ids"], ["S99"])
+
     def test_comparison_distinguishes_points_and_relative_percent_and_is_first(self):
         data=compared();block=validate_block(json.dumps(data),SOURCES)
         self.assertEqual(block['issues'],[])

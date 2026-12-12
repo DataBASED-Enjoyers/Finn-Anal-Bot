@@ -7,6 +7,7 @@ import re
 import yaml
 
 from finmas_config import ROOT, ConfigError
+from .article import cited_source_ids, link_citations
 from .market_analysis import ANALYSIS_TOOLS
 
 PUBLIC_TOOLS = {"search", "read", "market_data", "cbr_data", "calculate"} | ANALYSIS_TOOLS
@@ -54,7 +55,7 @@ class AgentCatalog:
         self.common = self.files["agents/common.md"]
         self.coordinator = self.files["agents/coordinator.md"]
         self.handoff = self.files["agents/handoff.md"]
-        self.report_instruction = ("Write the complete financial research article now. Choose the short or extended template according to the question. "
+        self.report_instruction = ("Write the complete financial research article now. Use the extended template for explanations, comparisons, reconciliations, timelines and forecasts. "
             "Use only collected evidence available by cutoff. Do not claim evaluation or task success. Do not continue an unfinished draft.\n\n"
             + self.files["report_templates/brief.md"] + "\n\n" + self.files["report_templates/research.md"]
             + "\n\n" + self.files["report_templates/visuals.md"])
@@ -104,7 +105,7 @@ def build_handoff(job, report, sources, observed_ids=(), structured_results=()):
     # Structured handoffs carry the sources actually cited by the worker.
     # Search hits merely encountered in the same response are not its evidence.
     issues, requested = [], set() if structured else set(observed_ids)
-    requested.update(re.findall(r"\[(S\d+)\]", report))
+    requested.update(cited_source_ids(report))
     index = {s["id"]: s for s in sources}
     findings = []
     if structured:
@@ -133,7 +134,7 @@ def build_handoff(job, report, sources, observed_ids=(), structured_results=()):
     links = [{k: s.get(k) for k in ["id", "title", "url", "published_at", "retrieval_level", "temporal_status"]}
              for s in sorted(allowed.values(), key=lambda s: int(s["id"][1:]))]
     def link(text):
-        return re.sub(r"\[(S\d+)\](?!\()", lambda m: "[" + m[1] + "](<" + allowed[m[1]]["url"] + ">)" if m[1] in allowed else m[0], text)
+        return link_citations(text, {sid: f"<{source['url']}>" for sid, source in allowed.items()})
     for finding in findings:
         finding["source_ids"] = [k for k in finding["source_ids"] if k in allowed]
         finding["citations"] = [{"id": k, "url": allowed[k]["url"]} for k in finding["source_ids"]]

@@ -2,9 +2,12 @@
 
 Use this format for one lookup, a simple calculation, one corporate decision or a
 false-premise correction. Target 100–220 words; fewer is fine if the answer is complete.
+Use the extended template when the question asks for an explanation across sources,
+periods or definitions.
 
 1. A descriptive H1 naming the company/indicator and relevant date/period.
-2. First paragraph: direct answer with exact supported figure and [S-ID] citation.
+2. First paragraph: direct answer with the exact supported figure, period and citation
+   such as [S1]. Name the relevant reported measure or table when it helps verification.
 3. For a numerical lookup/calculation use a small finmas-report block as described
    in visuals.md: sourced input metric(s), optional derived main metric, no forced
    chart. For qualitative findings, plain prose or a small sourced table suffices.

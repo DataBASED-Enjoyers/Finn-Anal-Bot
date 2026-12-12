@@ -46,16 +46,19 @@ def level_contacts(rows, lower, upper, rebound_pct, next_hours=2, session="weekd
             continue
         days.add(at.date())
         outcome, decision = "unresolved", None
+        checked_closes = []
         for when, point in bars[i:i+next_hours+1]:
             if when.date() != at.date() or when > at+timedelta(hours=next_hours):
                 break
             if session == "moex_main" and (when.hour > last_hour or point["session"] != "REGULAR"):
                 break
             close = float(point["close"])
+            checked_closes.append({"at": when.isoformat(), "close": close})
             if close >= upper*(1+rebound_pct/100) or close < lower:
                 outcome = "bounce" if close >= upper*(1+rebound_pct/100) else "break"
-                decision = {"at": when.isoformat(), "close": close}
+                decision = checked_closes[-1]
                 break
         result.append({"contact": at.isoformat(), "previous_close": float(bars[i-1][1]["close"]),
-                       "low": float(row["low"]), "outcome": outcome, "decision": decision})
+                       "low": float(row["low"]), "outcome": outcome, "decision": decision,
+                       "checked_closes": checked_closes})
     return result

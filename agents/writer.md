@@ -9,7 +9,10 @@ the opening, table and formula agree. Unsupported completeness is worse than a c
 
 Do not add a generic section merely because its heading exists in a template. Do not
 decorate with invented ratios, charts, confidence percentages or investment ratings.
-Separate observations and hypotheses. Avoid repeated background and long disclaimers.
+Separate observations and hypotheses. On a complex question, explain the significance
+of the evidence, such as what drove a change, why definitions disagree or what would
+alter a forecast. Cite the actual sources next to the relevant claim or row.
+Avoid repeated background and long disclaimers.
 
 Return the common handoff with a short summary and draft_markdown containing the
 complete proposed article, with registered [S-ID] citations. Do not append a source list;
