@@ -19,4 +19,5 @@ The runtime adds original source links and structural validation; it does not pr
 that your claims are factually supported. Missing information is a valid result.
 Put an unavailable value in missing_evidence, not in an uncited factual finding.
 For a supported calculation preserve the actual inputs, expression, units and
-source IDs; for percentages use (current / previous - 1) * 100.
+source IDs. Distinguish a ratio (part / whole × 100), relative change
+((current / previous − 1) × 100) and difference between two percentage values.

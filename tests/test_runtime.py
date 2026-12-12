@@ -8,6 +8,7 @@ import ssl
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 import yaml
@@ -98,6 +99,26 @@ class RuntimeTests(unittest.TestCase):
     def make_tools(self, corpus=None, as_of=None):
         journal = Journal(self.runs, self.settings, {"fixture": True})
         return Tools(Client(self.settings, Budget(Limits()), journal), corpus, as_of)
+
+    def test_journal_retries_atomic_replacement_when_windows_reader_is_open(self):
+        journal = Journal(self.runs, self.settings, {"state": "queued"})
+        target = journal.path / "run.json"
+        original_replace = Path.replace
+        sharing_error = PermissionError("File is in use")
+        sharing_error.winerror = 5
+        observed = []
+
+        def replace(temporary, destination):
+            observed.append(json.loads(destination.read_text(encoding="utf-8"))["state"])
+            if len(observed) == 1:
+                raise sharing_error
+            return original_replace(temporary, destination)
+
+        with patch.object(Path, "replace", replace):
+            journal.write_json("run.json", {"state": "running"})
+        self.assertEqual(observed, ["queued", "queued"])
+        self.assertEqual(json.loads(target.read_text(encoding="utf-8"))["state"], "running")
+        self.assertFalse(target.with_suffix(".json.tmp").exists())
 
     def test_early_readiness_still_gets_a_separate_full_final_call(self):
         self.early_ready = True
@@ -391,6 +412,16 @@ class RuntimeTests(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as caught:
                 opener.open(request)
             self.assertEqual(caught.exception.code, 403)
+            for request, status in (
+                (urllib.request.Request(base + "/api/health", headers={"Host": "other.example"}), 403),
+                (urllib.request.Request(base + "/api/runs", data=b'{"question":"hello"}',
+                                        headers={"Content-Type": "text/plain"}), 415),
+                (urllib.request.Request(base + "/api/runs", data=b'{"question":"hello","as_of":"2024-03-01"}',
+                                        headers={"Content-Type": "application/json"}), 400),
+            ):
+                with self.assertRaises(urllib.error.HTTPError) as denied:
+                    opener.open(request)
+                self.assertEqual(denied.exception.code, status)
             self.assertEqual(before, len(self.observed))
         finally:
             server.shutdown()

@@ -21,7 +21,8 @@ class CleanupTests(unittest.TestCase):
                      ".env", "config.yaml", "config.example.yaml", "pyproject.toml", "uv.lock",
                      "runs/paid/article.md", "runs/paid/agent_manifest.json", "diagnostics/doctor.json",
                      "data/finsearchcomp_manifest.json", "data/questions.jsonl", "private/gold.jsonl",
-                     "third_party/dataset/ATTRIBUTION.md", "third_party/dataset/LICENSE", "README.md", "CHECKLIST.md"]
+                     "third_party/dataset/ATTRIBUTION.md", "third_party/dataset/LICENSE", "README.md", "CHECKLIST.md",
+                     "SUBMISSION.md", "logs/bench.log"]
         self.remove = ["DESIGN.md", "MANIFEST.json", "notes/thoughts.markdown", "docs/README.md",
                        "presentation/slides.pptx", "reports/audit.json", "examples/pilot_runs/old/run.json"]
         for name in self.keep + self.remove:
@@ -85,6 +86,8 @@ class CleanupTests(unittest.TestCase):
         self.assertIn("data/finsearchcomp_manifest.json", names)
         self.assertIn("README.md", names)
         self.assertIn("CHECKLIST.md", names)
+        self.assertIn("SUBMISSION.md", names)
+        self.assertNotIn("logs/bench.log", names)
         self.assertFalse(set(self.remove) & names)
         self.assertNotIn(".env", names)
         self.assertNotIn("config.yaml", names)

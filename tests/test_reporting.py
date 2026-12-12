@@ -199,9 +199,12 @@ class ReportingRuntimeTests(unittest.TestCase):
                 directory=Path(result['path'])
                 self.assertIn('ns-hero',(directory/'article.html').read_text())
                 self.assertNotIn('finmas-report',(directory/'article.md').read_text())
-                final_calls=[d for p,d,_ in self.fx.observed if p=='/chat/completions' and not d.get('tools')]
-                self.assertEqual(len(final_calls),1)
-                self.assertTrue(any('Evidence-linked visual report blocks' in (m.get('content') or '') for m in final_calls[0]['messages']))
+                tool_free_calls = [d for p, d, _ in self.fx.observed if p == '/chat/completions' and not d.get('tools')]
+                final_calls = [d for d in tool_free_calls if any(
+                    'Evidence-linked visual report blocks' in (m.get('content') or '') for m in d['messages'])]
+                worker_memos = [d for d in tool_free_calls if 'Acquisition is finished' in d['messages'][-1]['content']]
+                self.assertEqual(len(final_calls), 1)
+                self.assertEqual(len(tool_free_calls), 1 + len(worker_memos))
 
     def test_rejected_optional_visual_keeps_article_and_diagnostics(self):
         result=self.run_visual('workflow',True)

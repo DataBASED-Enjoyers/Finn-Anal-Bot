@@ -7,4 +7,8 @@ __pycache__/
 *.pyc
 runs/
 corpora/
+/diagnostics/
+/logs/
 results_zip/
+.pytest_cache/
+.ruff_cache/

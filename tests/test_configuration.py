@@ -198,7 +198,7 @@ class ConfigurationTests(unittest.TestCase):
 
         output = self.root / "report.json"
         stdout = io.StringIO()
-        with patch.object(doctor.urllib.request, "urlopen", side_effect=urlopen), patch.object(
+        with patch.object(doctor, "open_url", side_effect=urlopen), patch.object(
             doctor.sys, "argv", ["doctor.py", "--config", str(self.config), "--paid", "--out", str(output)]
         ), contextlib.redirect_stdout(stdout):
             doctor.main()

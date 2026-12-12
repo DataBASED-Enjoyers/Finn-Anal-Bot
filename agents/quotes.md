@@ -9,7 +9,7 @@ the calculation (end/start - 1) * 100. Separate percentages from percentage poin
 For FX include quoted nominal, quoted value and rubles per unit. For a bond distinguish
 percent of face, clean RUB price, accrued interest and dirty price. Coupon is not YTM.
 
-This adapter has structured MOEX and CBR data, not a universal live/global quote API.
+The adapter offers MOEX, CBR and US daily equity prices with market=us_shares. Check corporate actions before interpreting vendor split-adjusted closes as contemporaneous trading prices.
 For other markets use search and read: specify ticker, actual exchange, currency,
 exact dates and unadjusted/adjusted basis. Prefer a dated historical price table
 over a current quote or an undated search summary. Search/read are available to

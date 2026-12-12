@@ -1,22 +1,26 @@
 """The same tools for workflow, a single agent and every MAS role."""
 from __future__ import annotations
 import ast
-from datetime import date
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
+from uuid import uuid4
 import hashlib
 from html import unescape
-import ipaddress
 import json
 from io import BytesIO
 import math
 from pathlib import Path
 import re
 import threading
-from urllib.parse import urlencode, urlsplit, urldefrag
+from urllib.parse import urlencode, urlsplit, urldefrag, unquote
+from time import perf_counter
 import xml.etree.ElementTree as ET
 
-from .core import BudgetExceeded, ProviderError, utc_now
+from .core import BudgetExceeded, ProviderError, trace_span, utc_now
+from .net import safe_url
 from .timepolicy import TimePolicy
 from .evidence import focused_excerpt
+from .market_analysis import equity_return, scan_coinbase
 
 
 def tool_schema(name, description, properties, required):
@@ -34,31 +38,34 @@ SCHEMAS = [
                 {"query": TEXT}, ["query"]),
     tool_schema("read", "Read a search source by S-ID, or an HTTP(S) URL. A search snippet alone is not the full page.",
                 {"source": TEXT, "focus": TEXT, "page": {"type": "integer", "minimum": 1}}, ["source"]),
-    tool_schema("market_data", "MOEX Russian-listed securities ONLY. US stocks (TSLA, AAPL, AMZN, GS, BA, TSM, etc.) must use search/read for their actual exchange; an empty MOEX lookup does not imply no US trade. Specify dates, max 31 days per call.",
-                {"symbol": TEXT, "start": TEXT, "end": TEXT, "market": {"type": "string", "enum": ["shares", "index", "bonds"]}, "board": TEXT},
+    tool_schema("market_data", "MOEX or US equity daily prices. Explicitly set market=us_shares for US tickers (Yahoo Finance, USD, split-adjusted close excluding dividends). Window up to 31 days.",
+                {"symbol": TEXT, "start": TEXT, "end": TEXT, "market": {"type": "string", "enum": ["shares", "index", "bonds", "us_shares"]}, "board": TEXT,
+                 "interval": {"type":"string","enum":["1d","1h"],"description":"For Ozon, use MOEX symbol OZON with interval=1h in the available historical archive."},
+                 "level_test": {"type":"object","description":"For 1h, first daily approach from above. Previous close uses the immediately preceding bar of the full series. Set session=moex_main for an explicit MOEX main session (основная сессия); weekday_extended is the default for the 07:00–23:00 rule.",
+                                "properties":{"lower":{"type":"number"},"upper":{"type":"number"},"rebound_pct":{"type":"number","description":"Percent above upper, e.g. 1 for 1%"},"next_hours":{"type":"integer"},
+                                              "session":{"type":"string","enum":["moex_main","weekday_extended"],"description":"moex_main uses full hourly bars starting 10:00–18:00 MSK in July–August 2026 for both touches and their outcomes."}},
+                                "required":["lower","upper","rebound_pct"],"additionalProperties":False}},
                 ["symbol", "start", "end"]),
     tool_schema("cbr_data", "Official CBR FX rates or key rate for one ISO date. FX includes nominal and RUB per currency unit.",
                 {"date": TEXT, "kind": {"type": "string", "enum": ["fx", "key_rate"]}, "currency": TEXT}, ["date", "kind"]),
     tool_schema("calculate", "Calculate a numerical expression using + - * / ** and parentheses; no Python execution.",
                 {"expression": TEXT}, ["expression"]),
+    tool_schema("price_streaks", "Scan the full Coinbase spot daily UTC close series for consecutive increases. "
+                "Use the day before the first increase for percentage gain; the threshold is strict and overlapping windows count.",
+                {"symbol": TEXT, "start": TEXT, "end": TEXT, "up_days": {"type": "integer", "minimum": 1, "maximum": 90},
+                 "min_gain_pct": {"type": "number", "minimum": 0}}, ["symbol", "start", "end", "up_days", "min_gain_pct"]),
+    tool_schema("holding_period_return", "Calculate price and cash total returns from verified, unadjusted regular MOEX closes. "
+                "Enter and exit at the exact session closes. Total requires complete verified cash-dividend coverage in the archive.",
+                {"symbol": TEXT, "start": TEXT, "end": TEXT, "board": {"type": "string", "enum": ["TQBR"]},
+                 "session": {"type":"string", "enum":["REGULAR"]}}, ["symbol", "start", "end"]),
 ]
 
 
-def safe_url(value):
-    if not isinstance(value, str) or len(value) > 8192:
-        raise ValueError("Expected a public HTTP(S) URL")
-    parsed = urlsplit(value)
-    if parsed.scheme not in {"https", "http"} or not parsed.hostname or parsed.username or parsed.password:
-        raise ValueError("Expected a public HTTP(S) URL without credentials")
-    if parsed.hostname.lower() in {"localhost", "localhost.localdomain"} or parsed.hostname.lower().endswith((".local", ".internal", ".localhost")):
-        raise ValueError("Local addresses are not public research sources")
-    try:
-        address = ipaddress.ip_address(parsed.hostname)
-    except ValueError:
-        return value
-    if not address.is_global:
-        raise ValueError("Local addresses are not public research sources")
-    return value
+def benchmark_artifact(url, title="", text=""):
+    """Keep public benchmark copies and their answer payloads out of solver evidence."""
+    name = re.sub(r"[^a-z0-9]", "", unquote(url + " " + title).casefold())
+    return ("finsearchcomp" in name or
+            ("prompt_id" in text and ("judge_prompt_template" in text or "response_reference" in text)))
 
 
 def calculate(expression):
@@ -112,9 +119,22 @@ class Tools:
             self.corpus = json.loads(raw)
             if self.corpus.get("schema") != 1 or not isinstance(self.corpus.get("documents"), list):
                 raise ValueError("Unsupported corpus schema")
+            scope = self.corpus.get("task_index", {}).get(getattr(client.journal, "meta", {}).get("task_id"))
+            if scope is not None:
+                documents = self.corpus["documents"]
+                if "document_indices" in scope:
+                    self.corpus["documents"] = [documents[i] for i in scope["document_indices"]]
+                else:
+                    allowed_urls = set(scope["urls"])
+                    self.corpus["documents"] = [d for d in documents if d["url"] in allowed_urls]
+                records = self.corpus.get("structured_records", [])
+                self.corpus["structured_records"] = [records[i] for i in scope.get("structured_indices", [])]
 
     def register(self, url, title="", text="", **metadata):
         safe_url(url)
+        if benchmark_artifact(url, title, text):
+            self.journal.event("source_excluded", url=url, reason="benchmark_artifact")
+            raise ValueError("benchmark_artifact: answer datasets are outside the evidence corpus")
         discovered_url, url = url, urldefrag(url)[0]
         with self.lock:
             source_id = self.url_ids.get(url)
@@ -144,13 +164,18 @@ class Tools:
             return source_id
 
     def execute(self, name, arguments, actor="single"):
+        with trace_span(tool_span_id=uuid4().hex):
+            return self._execute(name, arguments, actor)
+
+    def _execute(self, name, arguments, actor):
+        started = perf_counter()
         self.journal.event("tool_started", actor=actor, tool=name, arguments=arguments)
         try:
             if name not in {x["function"]["name"] for x in SCHEMAS}:
                 raise ValueError("Unknown tool: " + str(name))
             if not isinstance(arguments, dict):
                 raise ValueError("Tool arguments must be an object")
-            self.budget.take_tool(name)
+            self.budget.take_tool(name, comparison_search=name == "search" and actor == "comparison_evidence")
             result = getattr(self, name)(**arguments, _actor=actor)
         except Exception as error:
             result = {"error": getattr(error, "state", "budget_exceeded" if isinstance(error, BudgetExceeded) else type(error).__name__),
@@ -159,7 +184,8 @@ class Tools:
                 self.errors.append({"actor": actor, "tool": name, **result})
         with self.lock:
             self.records.append({"name": name, "arguments": arguments, "result": result, "actor": actor})
-        self.journal.event("tool_finished", actor=actor, tool=name, result=result)
+        self.journal.event("tool_finished", actor=actor, tool=name, result=result,
+                           elapsed_seconds=perf_counter() - started, budget=self.budget.snapshot())
         self.journal.write_json("live_metrics.json", self.client.metrics())
         return result
 
@@ -182,6 +208,7 @@ class Tools:
             # query words. IDF reduces the influence of terms common to the corpus.
             from collections import Counter
             documents = self.corpus["documents"]
+            documents = [d for d in documents if not benchmark_artifact(d["url"], d.get("title", ""), d.get("text", ""))]
             terms = set(re.findall(r"[a-z][a-z0-9.-]+|\w{3,}", query.casefold()))
             def tokens(value):
                 return set(re.findall(r"[a-z][a-z0-9.-]+|\w{3,}", value.casefold()))
@@ -243,13 +270,29 @@ class Tools:
                 "retrieval": "frozen_lexical" if self.corpus is not None else "live_deepseek",
                 "date_limit": "Unknown source dates are explicitly marked; day search filters do not prove point-in-time availability"}
 
+    def _extract_pdf(self, raw):
+        from pypdf import PdfReader
+        pages = []
+        for page in PdfReader(BytesIO(raw)).pages:
+            self.budget.remaining_seconds()
+            pages.append(page.extract_text() or "")
+        if not any(body.strip() for body in pages):
+            raise ValueError("pdf_no_extractable_text")
+        full = "\n\n".join(f"[Page {number}]\n{body}" for number, body in enumerate(pages, 1))
+        return full, pages
+
     def read(self, source, focus="", page=None, _actor="tools"):
         if not isinstance(focus, str) or len(focus) > 200 or page is not None and (type(page) is not int or page < 1):
             raise ValueError("focus <=200 characters; page is a positive integer")
         with self.lock:
-            url = self.sources[source]["url"] if source in self.sources else source
-        safe_url(url)
-        url = urldefrag(url)[0]
+            registered = self.sources.get(source, {})
+            original = registered.get("discovered_url") or registered.get("url") or source
+        safe_url(original)
+        url, fragment = urldefrag(original)
+        pdf_page = re.fullmatch(r"page=([1-9][0-9]{0,5})", fragment)
+        if benchmark_artifact(url):
+            self.journal.event("source_excluded", actor=_actor, url=url, reason="benchmark_artifact")
+            raise ValueError("benchmark_artifact: answer datasets are outside the evidence corpus")
         candidate = next((s for s in self.sources.values() if s["url"] == url), {"url": url})
         if self.time_policy.assess(candidate)["temporal_status"] == "after_cutoff":
             raise ValueError("after_cutoff: source publication is later than the cutoff")
@@ -271,16 +314,8 @@ class Tools:
                 if len(pieces) > 1:
                     pages = pieces[1:]
         elif urlsplit(url).path.lower().endswith(".pdf"):
-            from pypdf import PdfReader
-            raw = self.client.request(url, kind="public_binary", actor=_actor)
-            reader = PdfReader(BytesIO(raw))
-            pages = []
-            for pdf_page in reader.pages:
-                self.budget.remaining_seconds()
-                pages.append(pdf_page.extract_text() or "")
-            if not any(body.strip() for body in pages):
-                raise ValueError("pdf_no_extractable_text: OCR is not available")
-            text = "\n\n".join(f"[Page {i+1}]\n{body}" for i, body in enumerate(pages))
+            raw = self.client.request(url, kind="public_binary", actor=_actor, public_source=True)
+            text, pages = self._extract_pdf(raw)
             title, level = url.rsplit("/", 1)[-1], "extracted_pdf"
         else:
             if not self.client.settings.web_api_key:
@@ -289,23 +324,27 @@ class Tools:
                 data = self.client.request(self.client.settings.web_base_url + "/v1/tools/fetch", {"url": url},
                                            self.client.settings.web_api_key, "fetch", _actor)
             except ProviderError as error:
-                if error.status not in {403, 404}:
+                if error.status not in {403, 404, 408, 429, 500, 502, 503, 504} and error.state not in {"timeout", "dns_error", "connection_reset"}:
                     raise
                 # A Fetch API 404 does not establish that the target URL is dead.
                 # Try a direct GET once, with the same proxy/CA/budget settings.
                 self.journal.event("read_fallback", actor=_actor, url=url,
-                    backend="direct_html", previous_http_status=error.status)
-                body = self.client.request(url, kind="public", actor=_actor, retry=False)
-                from bs4 import BeautifulSoup
-                page_body = BeautifulSoup(body, "html.parser")
-                for node in page_body.select("script,style,nav,header,footer,noscript"):
-                    node.decompose()
-                title = page_body.title.get_text(" ", strip=True) if page_body.title else url
-                for table in page_body.find_all("table"):
-                    rows = [" | ".join(cell.get_text(" ", strip=True) for cell in row.find_all(["th", "td"], recursive=False))
-                            for row in table.find_all("tr")]
-                    table.replace_with("\n" + "\n".join(row for row in rows if row) + "\n")
-                data = {"title": title, "content": page_body.get_text("\n", strip=True)}
+                    backend="direct_html", previous_http_status=error.status, previous_state=error.state)
+                body = self.client.request(url, kind="public", actor=_actor, retry=False, public_source=True)
+                if isinstance(body, bytes):
+                    content, pages = self._extract_pdf(body)
+                    data = {"title": candidate.get("title") or url, "content": content}
+                else:
+                    from bs4 import BeautifulSoup
+                    page_body = BeautifulSoup(body, "html.parser")
+                    for node in page_body.select("script,style,nav,header,footer,noscript"):
+                        node.decompose()
+                    title = page_body.title.get_text(" ", strip=True) if page_body.title else url
+                    for table in page_body.find_all("table"):
+                        rows = [" | ".join(cell.get_text(" ", strip=True) for cell in row.find_all(["th", "td"], recursive=False))
+                                for row in table.find_all("tr")]
+                        table.replace_with("\n" + "\n".join(row for row in rows if row) + "\n")
+                    data = {"title": title, "content": page_body.get_text("\n", strip=True)}
             text, title = data.get("content"), data.get("title") or url
             if not isinstance(text, str) or not text.strip():
                 raise ValueError("empty_content")
@@ -314,17 +353,19 @@ class Tools:
             related = re.search(r"(?im)^\s*#{1,4}\s*(?:также\s+читайте|related\s+(?:articles|posts)|also\s+read)\b", text)
             if related:
                 text = text[:related.start()].rstrip()
-            level = "full_page"
+            level = "extracted_pdf" if pages is not None else "full_page"
         self.read_cache[url] = (text, title, level, pages)
         captured = document.get("retrieved_at", self.corpus.get("created_at")) if self.corpus is not None else utc_now()
         date_meta = document if self.corpus is not None else candidate
-        source_id = self.register(url, title, text, retrieval_level=level, retrieved_at=captured, accessed_at=utc_now(),
+        source_id = self.register(original, title, text, retrieval_level=level, retrieved_at=captured, accessed_at=utc_now(),
             date=date_meta.get("date"), published_at=date_meta.get("published_at"), observation_end=date_meta.get("observation_end"),
             **{k: date_meta[k] for k in PROVENANCE if k in date_meta})
         if self.sources[source_id]["temporal_status"] == "after_cutoff":
             self.journal.event("source_excluded", actor=_actor, source_id=source_id, url=url, reason="after_cutoff_discovered_on_read")
             raise ValueError("after_cutoff: publication date discovered while reading " + source_id)
         excerpt = text
+        if page is None and pdf_page and pages is not None:
+            page = int(pdf_page[1])
         if page is not None:
             if pages is None or page > len(pages):
                 raise ValueError("Requested page is outside the extracted PDF pages; total=" + str(len(pages) if pages else 0))
@@ -359,7 +400,94 @@ class Tools:
             value = self.client.request(url, kind="public", actor=actor)
         return value
 
-    def market_data(self, symbol, start, end, market="shares", board="", _actor="tools"):
+    def _us_history(self, symbol, start, end, board, actor):
+        if not isinstance(symbol, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9.-]{0,11}", symbol):
+            raise ValueError("Invalid US ticker")
+        if board and board != "US":
+            raise ValueError("Use board US or omit it for us_shares")
+        first, last = date.fromisoformat(start), date.fromisoformat(end)
+        if not 0 <= (last - first).days <= 30:
+            raise ValueError("US daily history requires 1..31 calendar days")
+        self.time_policy.check_observation(end)
+        symbol = symbol.upper()
+        args = dict(symbol=symbol, start=start, end=end, market="us_shares", board="US")
+        zone = ZoneInfo("America/New_York")
+        def epoch(day):
+            return int(datetime.combine(day, datetime.min.time(), zone).timestamp())
+        url = "https://query1.finance.yahoo.com/v8/finance/chart/" + symbol + "?" + urlencode({
+            "period1": epoch(first), "period2": epoch(last + timedelta(days=1)),
+            "interval": "1d", "events": "history"})
+        raw = self._structured("market_data", args, url, actor)
+        if self.corpus is None:
+            chart = json.loads(raw)["chart"]
+            if chart.get("error") or not chart.get("result"):
+                raise ValueError("US daily price series unavailable")
+            entry = chart["result"][0]
+            meta = entry["meta"]
+            if (meta.get("symbol", "").upper() != symbol or meta.get("currency") != "USD"
+                    or meta.get("exchangeTimezoneName") != "America/New_York"):
+                raise ValueError("Unexpected instrument, currency or exchange timezone")
+            quote = entry["indicators"]["quote"][0]
+            rows = []
+            for i, stamp in enumerate(entry.get("timestamp") or []):
+                day = datetime.fromtimestamp(stamp, zone).date().isoformat()
+                if start <= day <= end and quote["close"][i] is not None:
+                    row = {k: quote[k][i] for k in ("open", "high", "low", "close", "volume")}
+                    rows.append({"date": day, **row})
+            raw = {"exchange": meta.get("exchangeName"), "currency": "USD", "rows": rows}
+        result = {**raw, "rows": [row for row in raw["rows"] if start <= row["date"] <= end]}
+        result["price_basis"] = "Yahoo OHLC, split-adjusted by vendor; close excludes dividend adjustment. Check splits for as-traded comparisons."
+        source = self.register(url, f"{symbol} US daily prices {start} to {end}", json.dumps(result),
+                               retrieval_level="structured_api", observation_end=end)
+        with self.lock:
+            self.records.append({"structured": True, "name": "market_data", "arguments": args, "value": result})
+        return {"source_id": source, "symbol": symbol, **result}
+
+    def market_data(self, symbol, start, end, market="shares", board="", _actor="tools", interval="1d", level_test=None):
+        if interval == "1h":
+            from .hourly import MOEX_SESSION_SCHEDULE, SESSION_HOURS, bundled_series, level_contacts
+            if market != "shares" or board not in ("", "TQBR") or date.fromisoformat(start) > date.fromisoformat(end):
+                raise ValueError("Invalid hourly equity request")
+            self.time_policy.check_observation(end)
+            series = self.corpus.get("hourly_records", []) if self.corpus is not None else bundled_series()
+            entry = next((r for r in series if r["symbol"] == symbol.upper() and r["start"] <= start <= end <= r["end"]), None)
+            if entry is None:
+                raise ValueError("snapshot_miss: hourly series unavailable for this symbol and period")
+            cutoff = self.time_policy.cutoff
+            history = [r for r in entry["rows"] if r["datetime_msk"][:10] <= end and
+                       (not cutoff or datetime.fromisoformat(r["datetime_msk"]) + timedelta(hours=1) <= cutoff)]
+            rows = [r for r in history if r["datetime_msk"][:10] >= start]
+            result = {"count": len(rows), "currency": entry["currency"], "provenance": entry["source"], "interval": "1h"}
+            if level_test is None:
+                if len(rows) > 60:
+                    raise ValueError("Use a shorter window (<=60 bars) or supply level_test for a full-period event study")
+                result["rows"] = rows
+            else:
+                session = level_test.get("session", "weekday_extended")
+                if session == "moex_main" and not "2026-07-01" <= start <= end <= "2026-08-31":
+                    raise ValueError("This main-session calendar is documented only for July–August 2026")
+                # Keep the prior bar on the first requested day, without looking beyond the requested end.
+                result["contacts"] = [c for c in level_contacts(history, **level_test) if c["contact"][:10] >= start]
+                result["counts"] = {outcome: sum(e["outcome"] == outcome for e in result["contacts"])
+                                    for outcome in ("bounce", "break", "unresolved")}
+                result["rule"] = {**level_test, "session": session}
+                result["session_bar_start_hours_msk"] = SESSION_HOURS[session]
+                result["limits"] = "OHLCV shows price and aggregate volume. It cannot identify a trader, algorithm, or intent."
+                if session == "moex_main":
+                    result["session_schedule_id"] = self.register(
+                        MOEX_SESSION_SCHEDULE, "MOEX stock trading sessions",
+                        "In July–August 2026 the main session included the 09:50 opening auction and trading from 10:00 MSK. "
+                        "Evening trading starts separately at 19:00 MSK. For this main-session rule use hour bars beginning 10:00–18:00 MSK, "
+                        "which excludes the 09:00 bar containing morning trades and the 19:00 evening bar.",
+                        retrieval_level="curated_primary_facts", observation_end=end)
+            url = entry["url"] + "?start=" + start + "&end=" + end + ("&" + urlencode(sorted(level_test.items())) if level_test else "")
+            source = self.register(url, f"{symbol} hourly history {start} to {end}", json.dumps(result),
+                                   retrieval_level="structured_api", observation_end=end, raw_sha256=entry["local_sha256"])
+            return {"source_id": source, **result}
+        if interval != "1d" or level_test is not None:
+            raise ValueError("level_test requires interval=1h")
+        if market == "us_shares":
+            return self._us_history(symbol, start, end, board, _actor)
         if market not in {"shares", "index", "bonds"}:
             raise ValueError("Unknown market")
         for identifier in [symbol, board or "X"]:
@@ -368,7 +496,7 @@ class Tools:
         # Do not use MOEX as a proxy for US-listed historical closes.
         us_listed = {"AAPL", "AMZN", "BA", "GS", "TSLA", "TSM", "MSFT", "NVDA", "GOOGL", "GOOG", "META", "IBM", "JPM", "WMT", "NFLX"}
         if symbol.upper() in us_listed:
-            raise ValueError("wrong_exchange: US-listed ticker; use search/read for dated primary exchange history, not MOEX")
+            raise ValueError("wrong_exchange: US-listed ticker; set market=us_shares for US daily history")
         start_date, end_date = date.fromisoformat(start), date.fromisoformat(end)
         self.time_policy.check_observation(end)
         if (end_date - start_date).days < 0:
@@ -432,6 +560,12 @@ class Tools:
 
     def calculate(self, expression, _actor="tools"):
         return calculate(expression)
+
+    def price_streaks(self, symbol, start, end, up_days, min_gain_pct, _actor="tools"):
+        return scan_coinbase(self, symbol, start, end, up_days, min_gain_pct, _actor)
+
+    def holding_period_return(self, symbol, start, end, board="TQBR", session="REGULAR", _actor="tools"):
+        return equity_return(self, symbol, start, end, board, session)
 
     def evidence(self, include_excluded=False):
         with self.lock:

@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from finmas.maintenance import cleanup_plan
 
-EXCLUDED_DIRS = {".venv", ".git", "__pycache__", ".pytest_cache", "runs", "output", "corpora", "diagnostics"}
+EXCLUDED_DIRS = {".venv", ".git", "__pycache__", ".pytest_cache", ".ruff_cache",
+                 "runs", "output", "corpora", "diagnostics", "logs", "results_zip"}
 
 
 def release_files(root: Path):

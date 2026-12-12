@@ -89,6 +89,14 @@ def main():
                 "judge_system_prompt": x.get("judge_system_prompt"),
                 "gold_status": "upstream_reference_not_independently_reaudited",
             })
+        audit_path = ROOT / "private/legacy16.audit.json"
+        if audit_path.exists():
+            audited = json.loads(audit_path.read_text(encoding="utf-8"))["cases"]
+            for item in gold:
+                case = audited.get(item["source_id"].rsplit("_", 1)[1])
+                if case:
+                    item.update(gold_status=case["status"], numeric_checks=case["numeric_checks"],
+                                reference_method=case["formula_or_locator"])
         write_jsonl(ROOT / f"data/{prefix}.questions.jsonl", public)
         write_jsonl(ROOT / f"private/{prefix}.gold.jsonl", gold)
 

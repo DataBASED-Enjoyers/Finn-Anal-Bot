@@ -40,19 +40,34 @@ class Settings:
     runtime: dict[str, Any] = field(default_factory=dict)
     pricing: dict[str, Any] = field(default_factory=dict)
 
+    def model_identity(self) -> dict:
+        identity = {"requested_model": self.api_model, "profile": self.model_name,
+                    "provider_url": self.base_url, "thinking": self.params.get("thinking"),
+                    "reasoning_effort": self.params.get("reasoning_effort")}
+        if urlsplit(self.base_url).hostname == "api.deepseek.com" and self.api_model in {
+            "deepseek-v4-flash", "deepseek-flash"
+        }:
+            identity.update(documented_version="DeepSeek-V4.1-Flash-1017",
+                            documentation_checked="2026-12-10",
+                            documentation_url="https://api-docs.deepseek.com/quick_start/pricing/")
+        return identity
+
     def redact(self, value: Any) -> str:
         result = str(value)
         for secret in self.secrets:
             result = result.replace(secret, "[REDACTED]")
-        return result
+        return re.sub(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}", "Bearer [REDACTED]", result)
 
     def sanitize(self, value: Any) -> Any:
         if isinstance(value, str):
             return self.redact(value)
-        if isinstance(value, list):
+        if isinstance(value, (list, tuple)):
             return [self.sanitize(item) for item in value]
         if isinstance(value, dict):
-            return {key: self.sanitize(item) for key, item in value.items()}
+            hidden = {"authorization", "proxy-authorization", "api_key", "access_token", "refresh_token", "password"}
+            return {self.redact(key) if isinstance(key, str) else key:
+                    "[REDACTED]" if isinstance(key, str) and key.casefold() in hidden else self.sanitize(item)
+                    for key, item in value.items()}
         return value
 
 

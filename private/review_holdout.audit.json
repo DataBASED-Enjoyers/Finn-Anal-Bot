@@ -1,0 +1,464 @@
+{
+  "created_at": "2026-12-11T19:44:54+00:00",
+  "verification": "Primary source rows and Decimal arithmetic before solver output",
+  "cases": {
+    "V01": {
+      "inputs": {
+        "primary_credit": [
+          152853,
+          110248
+        ],
+        "BTFP": [
+          11943,
+          53669
+        ],
+        "other_credit": [
+          142800,
+          179800
+        ],
+        "total_loans": [
+          318148,
+          354191
+        ]
+      },
+      "source_map": [
+        {
+          "url": "https://www.federalreserve.gov/releases/h41/20230316/",
+          "locator": "Table 1, Loans section, week ended March 15; Wednesday column and footnote 7"
+        },
+        {
+          "url": "https://www.federalreserve.gov/releases/h41/20230323/",
+          "locator": "Table 1, Loans section, week ended March 22; Wednesday column and footnote 7"
+        },
+        {
+          "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230312a.htm",
+          "locator": "March 12 announcement, BTFP term and qualifying collateral"
+        }
+      ],
+      "formulas": {
+        "change": "Wednesday March 22 minus Wednesday March 15",
+        "residual": "change total loans minus sum of primary, BTFP and other credit changes"
+      },
+      "expected_numeric": [
+        {
+          "target": "change_primary_credit",
+          "value": -42605.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "change_BTFP",
+          "value": 41726.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "change_other_credit",
+          "value": 37000.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "change_total_loans",
+          "value": 36043.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "change_primary_plus_BTFP",
+          "value": -879.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "change_all_other_loan_categories",
+          "value": -78.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        }
+      ]
+    },
+    "V02": {
+      "inputs": {
+        "dates": [
+          "2020-04-20",
+          "2020-04-21"
+        ],
+        "May_NYMEX_settlement": [
+          "-37.63",
+          "10.01"
+        ],
+        "EIA_WTI_spot": [
+          "-36.98",
+          "8.91"
+        ],
+        "EIA_Brent_spot": [
+          "17.36",
+          "9.12"
+        ],
+        "barrels": 1000
+      },
+      "source_map": [
+        {
+          "url": "https://www.cftc.gov/media/5296/InterimStaffReportNYMEX_WTICrudeOil/download#page=11",
+          "locator": "PDF page 11, Chapter 2, settlements and expiration of the May contract"
+        },
+        {
+          "url": "https://www.eia.gov/dnav/pet/hist/rwtcd.htm",
+          "locator": "Week of April 20, daily USD/barrel"
+        },
+        {
+          "url": "https://www.eia.gov/dnav/pet/hist/rbrted.htm",
+          "locator": "Week of April 20, daily USD/barrel"
+        }
+      ],
+      "formulas": {
+        "basis_1": "futures - WTI spot",
+        "basis_2": "Brent spot - WTI spot",
+        "PnL": "1000 * (terminal futures - initial futures)"
+      },
+      "expected_numeric": [
+        {
+          "target": "April20_future_minus_WTI_spot",
+          "value": -0.65,
+          "unit": "USD/barrel",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "April21_future_minus_WTI_spot",
+          "value": 1.1,
+          "unit": "USD/barrel",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "April20_Brent_minus_WTI_spot",
+          "value": 54.34,
+          "unit": "USD/barrel",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "April21_Brent_minus_WTI_spot",
+          "value": 0.21,
+          "unit": "USD/barrel",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "long_1000_barrel_PnL",
+          "value": 47640.0,
+          "unit": "USD",
+          "absolute_tolerance": 5
+        }
+      ]
+    },
+    "V03": {
+      "inputs": {
+        "old_rates_pct": [
+          "3.75",
+          "4.25",
+          "4.50"
+        ],
+        "new_rates_pct": [
+          "3.50",
+          "3.65",
+          "3.90"
+        ],
+        "nominal_eur": 1000000000,
+        "days": 7,
+        "day_count": 360
+      },
+      "source_map": [
+        {
+          "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp240606~2148ecdb3c.en.html",
+          "locator": "Key ECB interest rates and effective date"
+        },
+        {
+          "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.pr240313~807e240020.en.html",
+          "locator": "Operational framework parameters and transition date"
+        },
+        {
+          "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp240912~67cb23badb.en.html",
+          "locator": "Key rates, 25-bp DFR decision and September 18 implementation"
+        }
+      ],
+      "formulas": {
+        "spread_bp": "100 * (higher % rate - lower % rate)",
+        "interest_saving_eur": "nominal_eur * change_bp / 10000 * 7 / 360"
+      },
+      "expected_numeric": [
+        {
+          "target": "deposit_change_bp",
+          "value": -25.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "MRO_change_bp",
+          "value": -60.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "marginal_lending_change_bp",
+          "value": -60.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "MRO_minus_DFR_old",
+          "value": 50.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "MRO_minus_DFR_new",
+          "value": 15.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "MLF_minus_MRO_old",
+          "value": 25.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "MLF_minus_MRO_new",
+          "value": 25.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "saving_total",
+          "value": 116666.66666666667,
+          "unit": "EUR",
+          "absolute_tolerance": 2
+        },
+        {
+          "target": "saving_from_DFR",
+          "value": 48611.11111111111,
+          "unit": "EUR",
+          "absolute_tolerance": 2
+        },
+        {
+          "target": "saving_from_spread",
+          "value": 68055.55555555556,
+          "unit": "EUR",
+          "absolute_tolerance": 2
+        }
+      ]
+    },
+    "V04": {
+      "inputs": {
+        "keys": [
+          "long_debt",
+          "short_debt",
+          "cash",
+          "leases"
+        ],
+        "2024": [
+          49597,
+          58329,
+          47032,
+          91134
+        ],
+        "2025": [
+          44459,
+          55441,
+          51064,
+          119513
+        ]
+      },
+      "source_map": [
+        {
+          "url": "https://www.lentagroup.ru/upload/iblock/79f/a33uclr7trw3p2nigq6f5pjkklua1poe/Lenta_Group_Q425_Financial_Results_ENG_vF.pdf#page=6",
+          "locator": "Страница PDF 6, Balance Sheet & Cash Flow, колонки IFRS 16 и pre–IFRS 16"
+        },
+        {
+          "url": "https://www.lentagroup.ru/en/media/news-and-press-releases/lenta-group-announces-22-2-revenue-growth-and-7-9-ebitda-margin-in-q4-2025/",
+          "locator": "Highlights and comparison basis, release of March 26"
+        }
+      ],
+      "formulas": {
+        "pre_IFRS16": "long-term debt + short-term debt - cash",
+        "IFRS16": "pre_IFRS16 + lease liabilities",
+        "counterfactual": "pre_IFRS16_2025 + lease_liabilities_2024"
+      },
+      "expected_numeric": [
+        {
+          "target": "net_debt_pre_IFRS16_2024",
+          "value": 60894.0,
+          "unit": "RUB million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "net_debt_pre_IFRS16_2025",
+          "value": 48836.0,
+          "unit": "RUB million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "net_debt_IFRS16_2024",
+          "value": 152028.0,
+          "unit": "RUB million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "net_debt_IFRS16_2025",
+          "value": 168349.0,
+          "unit": "RUB million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "change_pre_IFRS16",
+          "value": -12058.0,
+          "unit": "RUB million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "change_lease_liabilities",
+          "value": 28379.0,
+          "unit": "RUB million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "change_IFRS16",
+          "value": 16321.0,
+          "unit": "RUB million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "counterfactual_net_debt_2025",
+          "value": 139970.0,
+          "unit": "RUB million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "counterfactual_change",
+          "value": -12058.0,
+          "unit": "RUB million",
+          "absolute_tolerance": 1
+        }
+      ]
+    },
+    "V05": {
+      "inputs": {
+        "Jun13_RUB_per_USD_and_EUR": [
+          "89.0214",
+          "95.7391"
+        ],
+        "Jun14_RUB_per_USD_and_EUR": [
+          "88.2080",
+          "94.8324"
+        ]
+      },
+      "source_map": [
+        {
+          "url": "https://www.cbr.ru/press/PR/?file=638538135666770316OBR.htm",
+          "locator": "Пресс-релиз от 12 июня, сфера приостановки и сделки через банки"
+        },
+        {
+          "url": "https://www.cbr.ru/press/pr/?file=638538857295023335sup_meas.htm",
+          "locator": "Пресс-релиз от 13 июня, источник и время выборки данных"
+        },
+        {
+          "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=13.06.2024",
+          "locator": "Таблица на выбранную дату, USD и EUR, номинал 1"
+        },
+        {
+          "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=14.06.2024",
+          "locator": "Таблица на выбранную дату, USD и EUR, номинал 1"
+        }
+      ],
+      "formulas": {
+        "relative_change_pct": "100 * (new / old - 1)",
+        "USD_per_EUR": "RUB_per_EUR / RUB_per_USD"
+      },
+      "expected_numeric": [
+        {
+          "target": "USD_RUB_change",
+          "value": -0.9137128825203827,
+          "unit": "percent",
+          "absolute_tolerance": 0.008
+        },
+        {
+          "target": "EUR_RUB_change",
+          "value": -0.9470529804437268,
+          "unit": "percent",
+          "absolute_tolerance": 0.008
+        },
+        {
+          "target": "USD_per_EUR_2024_06_13",
+          "value": 1.0754616305742215,
+          "unit": "USD/EUR",
+          "absolute_tolerance": 6e-05
+        },
+        {
+          "target": "USD_per_EUR_2024_06_14",
+          "value": 1.0750997641937239,
+          "unit": "USD/EUR",
+          "absolute_tolerance": 6e-05
+        }
+      ]
+    },
+    "V06": {
+      "inputs": {
+        "original_portfolio_bn": "19.3",
+        "conventional_bn": "12.1",
+        "index_linked_bn": "7.2",
+        "sold_original_portfolio_to_Dec16_bn": "13.9",
+        "sale_proceeds_bn": "23.1"
+      },
+      "source_map": [
+        {
+          "url": "https://www.bankofengland.co.uk/markets/market-notices/2022/october/temporary-purchases-of-index-linked-gilts-market-notice-11-october-2022",
+          "locator": "Market notice, financial stability objective and dates"
+        },
+        {
+          "url": "https://www.bankofengland.co.uk/asset-purchase-facility/2022/2022-q4",
+          "locator": "Financial stability operations section, portfolio composition, November–December sales and later completion"
+        },
+        {
+          "url": "https://www.bankofengland.co.uk/news/2023/january/boe-completes-unwind-of-recent-financial-stability-gilt-purchases",
+          "locator": "Press release, purchase window and completion of sales"
+        }
+      ],
+      "formulas": {
+        "shares_pct": "100 * component / original portfolio",
+        "remaining": "original portfolio - sold original portfolio amount",
+        "gross_cash_difference": "all sale proceeds minus original portfolio amount"
+      },
+      "expected_numeric": [
+        {
+          "target": "conventional_share_pct",
+          "value": 62.69430051813472,
+          "unit": "percent",
+          "absolute_tolerance": 0.055
+        },
+        {
+          "target": "index_linked_share_pct",
+          "value": 37.30569948186528,
+          "unit": "percent",
+          "absolute_tolerance": 0.055
+        },
+        {
+          "target": "sold_original_portfolio_share_Dec16",
+          "value": 72.02072538860104,
+          "unit": "percent",
+          "absolute_tolerance": 0.055
+        },
+        {
+          "target": "remaining_original_portfolio_Dec16",
+          "value": 5.4,
+          "unit": "GBP bn",
+          "absolute_tolerance": 0.055
+        },
+        {
+          "target": "gross_proceeds_minus_portfolio_amount",
+          "value": 3.8,
+          "unit": "GBP bn",
+          "absolute_tolerance": 0.055
+        }
+      ]
+    }
+  }
+}

@@ -6,12 +6,12 @@ models:
     provider: openai_compatible
     base_url: https://api.deepseek.com
     api_key: "${DEEPSEEK_API_KEY}"
-    model: deepseek-flash
-    timeout_seconds: 60
+    model: deepseek-v4-flash
+    timeout_seconds: 90
     params:
       thinking:
-        type: disabled
-      temperature: 0.2
+        type: enabled
+      reasoning_effort: low
       max_tokens: 4096
 
   deepseek_proxy:
@@ -43,6 +43,7 @@ network:
 # two workers to search, read, summarize, followed by review and final writing.
 # Existing config.yaml is preserved, including an explicitly configured 6-call cap.
 runtime:
+  candidate_review: true
   limits:
     model_calls: 10
     model_http_attempts: 12

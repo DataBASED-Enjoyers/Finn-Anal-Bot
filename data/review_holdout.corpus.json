@@ -1,0 +1,233 @@
+{
+  "schema": 1,
+  "dataset": "review",
+  "created_at": "2026-12-11T19:44:54+00:00",
+  "task_ids": [
+    "V01",
+    "V02",
+    "V03",
+    "V04",
+    "V05",
+    "V06"
+  ],
+  "task_index": {
+    "V01": {
+      "document_indices": [
+        0,
+        1,
+        2
+      ],
+      "structured_indices": []
+    },
+    "V02": {
+      "document_indices": [
+        3,
+        4,
+        5
+      ],
+      "structured_indices": []
+    },
+    "V03": {
+      "document_indices": [
+        6,
+        7,
+        8
+      ],
+      "structured_indices": []
+    },
+    "V04": {
+      "document_indices": [
+        9,
+        10
+      ],
+      "structured_indices": []
+    },
+    "V05": {
+      "document_indices": [
+        11,
+        12,
+        13,
+        14
+      ],
+      "structured_indices": []
+    },
+    "V06": {
+      "document_indices": [
+        15,
+        16,
+        17
+      ],
+      "structured_indices": []
+    }
+  },
+  "documents": [
+    {
+      "url": "https://www.federalreserve.gov/releases/h41/20230316/",
+      "title": "Federal Reserve H.4.1 release, March 16, 2023",
+      "text": "USD millions. Column order here: weekly average for week ended March 15, then Wednesday March 15 level.\nTotal loans 155635 / 318148; primary credit 84957 / 152853; Bank Term Funding Program 2443 / 11943; other credit extensions 57643 / 142800.\nOther credit extensions include Reserve Bank loans to institutions placed in FDIC receivership and to FDIC-established institutions; the FDIC provides repayment guarantees in the cases described by footnote 7.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2023-03-16",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.federalreserve.gov/releases/h41/20230323/",
+      "title": "Federal Reserve H.4.1 release, March 23, 2023",
+      "text": "USD millions. Column order here: weekly average for week ended March 22, then Wednesday March 22 level.\nTotal loans 340699 / 354191; primary credit 116987 / 110248; Bank Term Funding Program 34609 / 53669;\nother credit extensions 178586 / 179800. The loans total includes additional loan categories besides those three.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2023-03-23",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230312a.htm",
+      "title": "Federal Reserve Board announces additional funding through the Bank Term Funding Program",
+      "text": "BTFP offered eligible depository institutions loans for up to one year. Eligible collateral included U.S. Treasuries, agency debt, and agency mortgage-backed securities. The pledged eligible assets were valued at par.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2023-03-12",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.cftc.gov/media/5296/InterimStaffReportNYMEX_WTICrudeOil/download#page=11",
+      "title": "CFTC staff interim report on April 2020 NYMEX WTI futures",
+      "text": "The physically deliverable May 2020 NYMEX WTI contract settled at minus USD 37.63 per barrel on April 20, the day before expiration. The final settlement on April 21, its expiration date, was USD 10.01 per barrel. Delivery is at Cushing, Oklahoma. One standard contract represents 1,000 barrels.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2020-11-23",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.eia.gov/dnav/pet/hist/rwtcd.htm",
+      "title": "US EIA, daily Cushing Oklahoma WTI spot price FOB",
+      "text": "2020-04-20: -36.98; 2020-04-21: 8.91. USD per barrel, physical WTI spot benchmark at Cushing.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2020-04-24",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.eia.gov/dnav/pet/hist/rbrted.htm",
+      "title": "US EIA, daily Europe Brent spot price FOB",
+      "text": "2020-04-20: 17.36; 2020-04-21: 9.12. USD per barrel, Europe Brent spot benchmark.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2020-04-24",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp240606~2148ecdb3c.en.html",
+      "title": "ECB monetary policy decisions, June 6, 2024",
+      "text": "Starting 12 June 2024, deposit facility 3.75%, main refinancing operations 4.25%, marginal lending facility 4.50%. These rates followed equal cuts of 25 basis points.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2024-06-06",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.pr240313~807e240020.en.html",
+      "title": "ECB announces changes to the operational framework, March 13, 2024",
+      "text": "From 18 September, the spread of MRO over the deposit facility was scheduled to fall from 50 to 15 basis points.\nThe spread of marginal lending over MRO was to stay at 25 basis points. The deposit facility rate remained the instrument for steering the policy stance.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2024-03-13",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.ecb.europa.eu/press/pr/date/2024/html/ecb.mp240912~67cb23badb.en.html",
+      "title": "ECB monetary policy decisions, September 12, 2024",
+      "text": "DFR cut by 25 basis points. Effective September 18, the DFR was 3.50%, MRO 3.65% and marginal lending 3.90%. The operational framework change took effect on the same date.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2024-09-12",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.lentagroup.ru/upload/iblock/79f/a33uclr7trw3p2nigq6f5pjkklua1poe/Lenta_Group_Q425_Financial_Results_ENG_vF.pdf#page=6",
+      "title": "Лента — финансовые результаты 2025, таблица долга",
+      "text": "В млн рублей, конец 2025 / конец 2024. Долгосрочный долг 44 459 / 49 597. Краткосрочный долг 55 441 / 58 329.\nДеньги и эквиваленты 51 064 / 47 032. Обязательства по аренде 119 513 / 91 134 в IFRS 16. В колонках до IFRS 16 аренда отдельно не добавляется.\nОпубликованные чистые долги с арендой 168 349 / 152 028, без неё 48 836 / 60 894. Коэффициент чистый долг/EBITDA LTM указан только в колонках pre–IFRS 16: 0,6× / 0,9×.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2026-03-26",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.lentagroup.ru/en/media/news-and-press-releases/lenta-group-announces-22-2-revenue-growth-and-7-9-ebitda-margin-in-q4-2025/",
+      "title": "Лента — публикация о результатах четвёртого квартала и 2025 года",
+      "text": "Компания приводит коэффициент чистый долг/EBITDA 0,6× на конец 2025 года и 0,9× на конец 2024 года. В ключевых финансовых показателях используется представление до влияния IFRS 16, если явно не указано иное.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2026-03-26",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.cbr.ru/press/PR/?file=638538135666770316OBR.htm",
+      "title": "Банк России, операции с USD и EUR, 12 июня 2024",
+      "text": "После санкций против группы Московской биржи приостановлены биржевые торги и расчёты по поставочным инструментам в USD и EUR. Другие сегменты и инструменты в рублях и прочих валютах продолжают работать. Покупка и продажа USD и EUR через российские банки по-прежнему доступны.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2024-06-12",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.cbr.ru/press/pr/?file=638538857295023335sup_meas.htm",
+      "title": "Банк России, порядок официальных курсов USD и EUR, 13 июня 2024",
+      "text": "С 13 июня регулятор устанавливает официальные курсы USD и EUR по отчётности кредитных организаций о межбанковских конверсионных операциях на внебиржевом рынке. Данные используются по состоянию на 15:30 мск за текущий рабочий день.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2024-06-13",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=13.06.2024",
+      "title": "Банк России, официальные курсы валют на 13 июня 2024",
+      "text": "Действующий на 13 июня официальный курс, в рублях. За 1 USD 89.0214; за 1 EUR 95.7391.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2024-06-13",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.cbr.ru/currency_base/daily/?UniDbQuery.Posted=True&UniDbQuery.To=14.06.2024",
+      "title": "Банк России, официальные курсы валют на 14 июня 2024",
+      "text": "Действующий на 14 июня официальный курс, в рублях. За 1 USD 88.2080; за 1 EUR 94.8324.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2024-06-14",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.bankofengland.co.uk/markets/market-notices/2022/october/temporary-purchases-of-index-linked-gilts-market-notice-11-october-2022",
+      "title": "Bank of England, October 11 notice widening temporary gilt purchases",
+      "text": "The temporary financial-stability operations in long-dated conventional gilts began September 28. Index-linked gilt purchases were added October 11 in response to disorderly market conditions. The operations were time-limited to October 14. The purchases addressed destabilising gilt selling including by liability-driven investment funds.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2022-10-11",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.bankofengland.co.uk/asset-purchase-facility/2022/2022-q4",
+      "title": "Bank of England Asset Purchase Facility quarterly report, 2022 Q4",
+      "text": "Temporary financial-stability gilt holdings reached GBP 19.3 billion: GBP 12.1 billion long-dated conventional and GBP 7.2 billion index-linked.\nSales began on November 29. The report says GBP 13.9 billion of the original GBP 19.3 billion portfolio had been sold by December 16. Total cash raised from selling the complete portfolio: GBP 23.1 billion. The temporary purchases were accounted for in a separate financial stability portfolio within the APF.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2023-01-31",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.bankofengland.co.uk/news/2023/january/boe-completes-unwind-of-recent-financial-stability-gilt-purchases",
+      "title": "Bank of England, completion of the unwind announced January 12, 2023",
+      "text": "The Bank confirmed all temporary financial stability holdings had been sold. The purchase window ran from September 28 through October 14, 2022. Total holdings purchased were GBP 19.3bn, including GBP 12.1bn conventional and GBP 7.2bn index-linked gilts.",
+      "retrieved_at": "2026-12-11T19:44:54+00:00",
+      "published_at": "2023-01-12",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    }
+  ],
+  "structured_records": [],
+  "collection_errors": [],
+  "collection_run_ids": [],
+  "known_collection_cost_usd": 0,
+  "collection_cost_complete": true,
+  "policy": "Historical primary source facts and raw data scoped to each task. Independently computed answers and grading criteria are held separately."
+}

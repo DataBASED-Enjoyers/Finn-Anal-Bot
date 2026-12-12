@@ -1,0 +1,648 @@
+{
+  "created_at": "2026-12-11T13:40:02+00:00",
+  "verification": "Primary source rows and Decimal arithmetic before solver output",
+  "cases": {
+    "H01": {
+      "inputs": {
+        "COF_close": "137.23",
+        "DFS_close": "110.49",
+        "exchange_ratio": "1.0192",
+        "scenario_COF_multiplier": "0.90"
+      },
+      "source_map": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/1393612/000119312525002190/d896014ddefm14a.htm",
+          "locator": "The Merger — Merger Consideration; Opinions of Discover’s Financial Advisors — market reference on February 16, 2024"
+        },
+        {
+          "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20250418a.htm",
+          "locator": "April 18 release; separate enforcement action and approval conditions",
+          "raw_sha256": "d13ff18702c3465d4c658c7e661ef6dca57a081ad325fd535079a5c5b2b48a74",
+          "raw_bytes": 84918
+        },
+        {
+          "url": "https://www.investor.capitalone.com/news-releases/news-release-details/capital-one-completes-acquisition-discover/",
+          "locator": "Headline, opening paragraph and transaction timeline"
+        }
+      ],
+      "formulas": {
+        "implied_value": "COF_price * exchange_ratio",
+        "premium_pct": "100 * (implied_value / DFS_close - 1)",
+        "delta_pp": "scenario_premium - base_premium"
+      },
+      "expected_numeric": [
+        {
+          "target": "base_usd_per_DFS",
+          "value": 139.864816,
+          "unit": "USD/share",
+          "absolute_tolerance": 0.015
+        },
+        {
+          "target": "base_premium",
+          "value": 26.58594985971581,
+          "unit": "percent",
+          "absolute_tolerance": 0.025
+        },
+        {
+          "target": "scenario_usd_per_DFS",
+          "value": 125.8783344,
+          "unit": "USD/share",
+          "absolute_tolerance": 0.015
+        },
+        {
+          "target": "scenario_premium",
+          "value": 13.92735487374423,
+          "unit": "percent",
+          "absolute_tolerance": 0.025
+        },
+        {
+          "target": "scenario_minus_base_premium",
+          "value": -12.65859498597158,
+          "unit": "pp",
+          "absolute_tolerance": 0.035
+        }
+      ]
+    },
+    "H02": {
+      "inputs": {
+        "FDIC_April13": "103.9",
+        "JPM_preclose": "92.4",
+        "own_deposit_eliminated": "5",
+        "other_banks_repayment": "25",
+        "single_family_loss": "1.0",
+        "CRE_loss": "0.5",
+        "FDIC_share": "0.8",
+        "coverage_years": {
+          "residential": 7,
+          "commercial": 5
+        },
+        "DIF_cost": "13",
+        "JPM_payment": "10.6",
+        "term_financing": "50"
+      },
+      "source_map": [
+        {
+          "url": "https://content.govdelivery.com/accounts/USFDIC/bulletins/3580652",
+          "locator": "May 1 announcement, balances as of April 13 and estimated DIF cost",
+          "raw_sha256": "c056ebf0f5035c02e57f10e818b1e52a1741dd2e02038155b89e1a8d435cb788",
+          "raw_bytes": 36981
+        },
+        {
+          "url": "https://www.jpmorganchase.com/content/dam/jpmc/jpmorgan-chase-and-co/investor-relations/documents/events/2023/jpmorgan-chase-acquires-substantial-majority-of-assets-and-assumes-certain-liabilities-of-first-republic-bank-conference-call-/JPMorgan_Chase_Presentation.pdf#page=3",
+          "locator": "PDF page 3, slide 2, deposit footnote and deal terms",
+          "raw_sha256": "847a773655abda4d132ee4041aea8f25a7d4cb5859bd661c87c763c985009225",
+          "raw_bytes": 493530
+        },
+        {
+          "url": "https://www.jpmorganchase.com/ir/news/2023/jpmc-acquires-substantial-majority-of-assets-and-assumes-certain-liabilities-of-first-republic-bank",
+          "locator": "Deposit summary, repayment, loss sharing and financing",
+          "raw_sha256": "fe5359d5c39055562fa7632a5b8deb6bc439e946ed7f099aca0d01f004ddf554",
+          "raw_bytes": 107769
+        }
+      ],
+      "formulas": {
+        "close": "92.4 - 5",
+        "post_repayment": "close - 25",
+        "FDIC_loss": "0.8 * sum(loss by category with year <= covered duration)",
+        "JPM_loss": "total scenario loss - FDIC_loss"
+      },
+      "expected_numeric": [
+        {
+          "target": "FDIC_April13_deposits",
+          "value": 103.9,
+          "unit": "USD bn",
+          "absolute_tolerance": 0.05
+        },
+        {
+          "target": "JPM_April28_pre_close_deposits",
+          "value": 92.4,
+          "unit": "USD bn",
+          "absolute_tolerance": 0.05
+        },
+        {
+          "target": "JPM_close_deposits",
+          "value": 87.4,
+          "unit": "USD bn",
+          "absolute_tolerance": 0.05
+        },
+        {
+          "target": "JPM_after_planned_repayment",
+          "value": 62.4,
+          "unit": "USD bn",
+          "absolute_tolerance": 0.05
+        },
+        {
+          "target": "year4_FDIC_losses",
+          "value": 1.2,
+          "unit": "USD bn",
+          "absolute_tolerance": 0.015
+        },
+        {
+          "target": "year4_JPM_losses",
+          "value": 0.3,
+          "unit": "USD bn",
+          "absolute_tolerance": 0.015
+        },
+        {
+          "target": "year6_FDIC_losses",
+          "value": 0.8,
+          "unit": "USD bn",
+          "absolute_tolerance": 0.015
+        },
+        {
+          "target": "year6_JPM_losses",
+          "value": 0.7,
+          "unit": "USD bn",
+          "absolute_tolerance": 0.015
+        }
+      ]
+    },
+    "H03": {
+      "inputs": {
+        "July_2025_intervals": {
+          "Dec_Dec_inflation": [
+            "4.0",
+            "4.5"
+          ],
+          "avg_inflation": [
+            "4.2",
+            "5.8"
+          ],
+          "avg_key_rate": [
+            "14.0",
+            "16.0"
+          ],
+          "GDP_growth": [
+            "0.5",
+            "1.5"
+          ]
+        },
+        "Oct_2025_intervals": {
+          "Dec_Dec_inflation": [
+            "4.5",
+            "5.0"
+          ],
+          "avg_inflation": [
+            "6.1",
+            "6.8"
+          ],
+          "avg_key_rate": [
+            "17.0",
+            "20.0"
+          ],
+          "GDP_growth": [
+            "0.5",
+            "1.5"
+          ]
+        }
+      },
+      "source_map": [
+        {
+          "url": "https://www.cbr.ru/Content/Document/File/162284/forecast_240726.pdf",
+          "locator": "Стр. 1, базовый сценарий, колонка 2025"
+        },
+        {
+          "url": "https://cbr.ru/Content/Document/File/166586/forecast_241025.pdf",
+          "locator": "Стр. 1, базовый сценарий, колонка 2025"
+        },
+        {
+          "url": "https://www.cbr.ru/press/pr/?file=26072024_133000Key.htm",
+          "locator": "Решение и дата действия"
+        },
+        {
+          "url": "https://www.cbr.ru/press/pr/?file=25102024_133000Key.htm",
+          "locator": "Решение и дата действия"
+        }
+      ],
+      "formulas": {
+        "midpoint": "(lower + upper) / 2",
+        "shift": "October midpoint - July midpoint",
+        "gap": "midpoint of year-average key rate - midpoint of year-average inflation"
+      },
+      "expected_numeric": [
+        {
+          "target": "Oct_minus_July_Dec_Dec_inflation",
+          "value": 0.5,
+          "unit": "pp",
+          "absolute_tolerance": 0.025
+        },
+        {
+          "target": "Oct_minus_July_avg_inflation",
+          "value": 1.45,
+          "unit": "pp",
+          "absolute_tolerance": 0.025
+        },
+        {
+          "target": "Oct_minus_July_avg_key_rate",
+          "value": 3.5,
+          "unit": "pp",
+          "absolute_tolerance": 0.025
+        },
+        {
+          "target": "Oct_minus_July_GDP_growth",
+          "value": 0.0,
+          "unit": "pp",
+          "absolute_tolerance": 0.025
+        },
+        {
+          "target": "July_rate_inflation_gap",
+          "value": 10.0,
+          "unit": "pp",
+          "absolute_tolerance": 0.025
+        },
+        {
+          "target": "October_rate_inflation_gap",
+          "value": 12.05,
+          "unit": "pp",
+          "absolute_tolerance": 0.025
+        }
+      ]
+    },
+    "H04": {
+      "inputs": {
+        "source_csv": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10,DGS2&cosd=2024-09-01&coed=2024-09-30",
+        "series_percent_by_date": [
+          {
+            "date": "2024-09-03",
+            "DGS2": "3.88",
+            "DGS10": "3.84"
+          },
+          {
+            "date": "2024-09-04",
+            "DGS2": "3.76",
+            "DGS10": "3.77"
+          },
+          {
+            "date": "2024-09-05",
+            "DGS2": "3.75",
+            "DGS10": "3.73"
+          },
+          {
+            "date": "2024-09-06",
+            "DGS2": "3.66",
+            "DGS10": "3.72"
+          },
+          {
+            "date": "2024-09-09",
+            "DGS2": "3.68",
+            "DGS10": "3.70"
+          },
+          {
+            "date": "2024-09-10",
+            "DGS2": "3.59",
+            "DGS10": "3.65"
+          },
+          {
+            "date": "2024-09-11",
+            "DGS2": "3.62",
+            "DGS10": "3.65"
+          },
+          {
+            "date": "2024-09-12",
+            "DGS2": "3.64",
+            "DGS10": "3.68"
+          },
+          {
+            "date": "2024-09-13",
+            "DGS2": "3.57",
+            "DGS10": "3.66"
+          },
+          {
+            "date": "2024-09-16",
+            "DGS2": "3.56",
+            "DGS10": "3.63"
+          },
+          {
+            "date": "2024-09-17",
+            "DGS2": "3.59",
+            "DGS10": "3.65"
+          },
+          {
+            "date": "2024-09-18",
+            "DGS2": "3.61",
+            "DGS10": "3.70"
+          },
+          {
+            "date": "2024-09-19",
+            "DGS2": "3.59",
+            "DGS10": "3.73"
+          },
+          {
+            "date": "2024-09-20",
+            "DGS2": "3.55",
+            "DGS10": "3.73"
+          },
+          {
+            "date": "2024-09-23",
+            "DGS2": "3.57",
+            "DGS10": "3.75"
+          },
+          {
+            "date": "2024-09-24",
+            "DGS2": "3.49",
+            "DGS10": "3.74"
+          },
+          {
+            "date": "2024-09-25",
+            "DGS2": "3.53",
+            "DGS10": "3.79"
+          },
+          {
+            "date": "2024-09-26",
+            "DGS2": "3.60",
+            "DGS10": "3.79"
+          },
+          {
+            "date": "2024-09-27",
+            "DGS2": "3.55",
+            "DGS10": "3.75"
+          },
+          {
+            "date": "2024-09-30",
+            "DGS2": "3.66",
+            "DGS10": "3.81"
+          }
+        ],
+        "checked_dates": {
+          "last_negative": "2024-09-05",
+          "streak_first": "2024-09-06",
+          "max": "2024-09-25"
+        },
+        "fed_announcement": "2024-09-18",
+        "effective": "2024-09-19"
+      },
+      "source_map": [
+        {
+          "url": "https://fred.stlouisfed.org/series/DGS2",
+          "locator": "DGS2 observed daily rows 2024-09-03 through 2024-09-30, percent",
+          "raw_sha256": "61a7119e322889b6653e56c2d748957d2a21fbd262d38b1f9f129eb3020d539e",
+          "raw_bytes": 223132
+        },
+        {
+          "url": "https://fred.stlouisfed.org/series/DGS10",
+          "locator": "DGS10 observed daily rows 2024-09-03 through 2024-09-30, percent",
+          "raw_sha256": "61a7119e322889b6653e56c2d748957d2a21fbd262d38b1f9f129eb3020d539e",
+          "raw_bytes": 223132
+        },
+        {
+          "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a.htm",
+          "locator": "Decision paragraph",
+          "raw_sha256": "9bd957cea84ca878b13fb07b9669fe9782f31e3d10628ef73b5d7e7ae78ed34a",
+          "raw_bytes": 84215
+        },
+        {
+          "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a1.htm",
+          "locator": "Directive to the Open Market Desk and effective date",
+          "raw_sha256": "7c3a5d1ff38d6fb103c526c1fd84405c36edbc6c9ffe77ba4ae0358cc0002fda",
+          "raw_bytes": 79734
+        }
+      ],
+      "formulas": {
+        "spread_bp": "100 * (DGS10 percentage value - DGS2 percentage value)",
+        "streak": "count consecutive observed strictly positive spreads ending 2024-09-30"
+      },
+      "expected_numeric": [
+        {
+          "target": "last_negative_spread",
+          "value": -2.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "positive_streak_observed_dates",
+          "value": 17.0,
+          "unit": "sessions",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "max_spread",
+          "value": 26.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "spread_2024_09_17",
+          "value": 6.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "spread_2024_09_18",
+          "value": 9.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        },
+        {
+          "target": "spread_2024_09_19",
+          "value": 14.0,
+          "unit": "bp",
+          "absolute_tolerance": 0.01
+        }
+      ]
+    },
+    "H05": {
+      "inputs": {
+        "WMT": {
+          "2024": {
+            "CFO": 35726,
+            "cash_capex_positive": 20606,
+            "total_revenue": 648125
+          },
+          "2025": {
+            "CFO": 36443,
+            "cash_capex_positive": 23783,
+            "total_revenue": 680985
+          }
+        },
+        "COST": {
+          "2024": {
+            "CFO": 11339,
+            "cash_capex_positive": 4710,
+            "total_revenue": 254453
+          },
+          "2025": {
+            "CFO": 13335,
+            "cash_capex_positive": 5498,
+            "total_revenue": 275235
+          }
+        }
+      },
+      "source_map": [
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416925000021/wmt-20250131.htm",
+          "locator": "Item 8, Consolidated Statements of Income and Cash Flows, FY2025 and FY2024"
+        },
+        {
+          "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983225000101/cost-20250831.htm",
+          "locator": "Item 8, Consolidated Statements of Income and Cash Flows, FY2025 and FY2024"
+        }
+      ],
+      "formulas": {
+        "FCF_million": "CFO - absolute cash capex",
+        "FCF_margin_pct": "100 * FCF / total revenues",
+        "bridge": "(CFO25 - CFO24) - (capex25 - capex24)"
+      },
+      "expected_numeric": [
+        {
+          "target": "WMT_2024_FCF",
+          "value": 15120.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "WMT_2024_FCF_margin",
+          "value": 2.332883317261331,
+          "unit": "percent",
+          "absolute_tolerance": 0.025
+        },
+        {
+          "target": "WMT_2025_FCF",
+          "value": 12660.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "WMT_2025_FCF_margin",
+          "value": 1.8590717857221524,
+          "unit": "percent",
+          "absolute_tolerance": 0.025
+        },
+        {
+          "target": "WMT_FCF_FY25_minus_FY24",
+          "value": -2460.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "COST_2024_FCF",
+          "value": 6629.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "COST_2024_FCF_margin",
+          "value": 2.605196244493089,
+          "unit": "percent",
+          "absolute_tolerance": 0.025
+        },
+        {
+          "target": "COST_2025_FCF",
+          "value": 7837.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        },
+        {
+          "target": "COST_2025_FCF_margin",
+          "value": 2.8473849619416134,
+          "unit": "percent",
+          "absolute_tolerance": 0.025
+        },
+        {
+          "target": "COST_FCF_FY25_minus_FY24",
+          "value": 1208.0,
+          "unit": "USD million",
+          "absolute_tolerance": 1
+        }
+      ]
+    },
+    "H06": {
+      "inputs": {
+        "PhosAgro": {
+          "net_debt_2023": 223207,
+          "net_debt_2024": 325356,
+          "EBITDA_2023": 183038,
+          "EBITDA_2024": 177005
+        },
+        "Acron": {
+          "net_debt_2023": 25098,
+          "net_debt_2024": 103338,
+          "EBITDA_2023": 68740,
+          "EBITDA_2024": 60721
+        },
+        "PhosAgro_2024_adjusted_EBITDA": 170553
+      },
+      "source_map": [
+        {
+          "url": "https://www.phosagro.ru/press/company/fosagro-publikuet-operatsionnye-i-finansovye-rezultaty-za-12-mesyatsev-2024-g/",
+          "locator": "Ключевые консолидированные финансовые показатели, чистый долг, EBITDA и скорректированная EBITDA",
+          "raw_sha256": "1d3851df63a901475450653ed8d351515d3b1bdcdb8ac072c966a557e4a3d4ca",
+          "raw_bytes": 177846
+        },
+        {
+          "url": "https://www.acron.ru/press-center/press-releases/201121/",
+          "locator": "Основные показатели, 2024/2023, таблица в рублях и отдельно в долларах",
+          "raw_sha256": "f21011abebc3c72c6786ce3025d30ea753c80ea27cce66368a9319e7eef853cd",
+          "raw_bytes": 46544
+        }
+      ],
+      "formulas": {
+        "base_ratio": "year-end net debt / same year's EBITDA",
+        "debt_contribution": "(ND24-ND23)/E23",
+        "EBITDA_contribution": "ND24/E24-ND24/E23",
+        "PhosAgro_alternative": "PhosAgro_ND24/170553"
+      },
+      "expected_numeric": [
+        {
+          "target": "PhosAgro_2023_net_debt_EBITDA",
+          "value": 1.2194571619008074,
+          "unit": "x",
+          "absolute_tolerance": 0.006
+        },
+        {
+          "target": "PhosAgro_2024_net_debt_EBITDA",
+          "value": 1.8381175673003587,
+          "unit": "x",
+          "absolute_tolerance": 0.006
+        },
+        {
+          "target": "PhosAgro_debt_contribution",
+          "value": 0.5580753723270577,
+          "unit": "x",
+          "absolute_tolerance": 0.008
+        },
+        {
+          "target": "PhosAgro_EBITDA_contribution",
+          "value": 0.060585033072493494,
+          "unit": "x",
+          "absolute_tolerance": 0.008
+        },
+        {
+          "target": "Acron_2023_net_debt_EBITDA",
+          "value": 0.3651149258073902,
+          "unit": "x",
+          "absolute_tolerance": 0.006
+        },
+        {
+          "target": "Acron_2024_net_debt_EBITDA",
+          "value": 1.7018494425322377,
+          "unit": "x",
+          "absolute_tolerance": 0.006
+        },
+        {
+          "target": "Acron_debt_contribution",
+          "value": 1.1382019202793134,
+          "unit": "x",
+          "absolute_tolerance": 0.008
+        },
+        {
+          "target": "Acron_EBITDA_contribution",
+          "value": 0.1985325964455341,
+          "unit": "x",
+          "absolute_tolerance": 0.008
+        },
+        {
+          "target": "PhosAgro_2024_with_adjusted_EBITDA",
+          "value": 1.9076533394311446,
+          "unit": "x",
+          "absolute_tolerance": 0.006
+        },
+        {
+          "target": "PhosAgro_2024_adjusted_minus_standard",
+          "value": 0.06953577213078582,
+          "unit": "x",
+          "absolute_tolerance": 0.008
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "url": "https://smart-lab.ru/top/",
+  "captured_at": "2026-12-09T22:58:31.503055+00:00",
+  "page_sha256": "b99bb002eedf0c79763079704091d2beebcaba11970bcd6d72c6af872c3b9742",
+  "selection": "All distinct visible div.topic on the first /top/ page with title, author, publication date and comment count. Including company blogs. Ranking is by the displayed comment count, ties by canonical URL.",
+  "rows": [
+    {
+      "url": "https://smart-lab.ru/blog/1383174.php",
+      "topic": "Что стало с победителями ЛЧИ? Когда на российской бирже зарабатывали тысячи процентов (2003–2012)",
+      "author": "ArtemS",
+      "comments": 59,
+      "posted_msk": "03 декабря 2026, 22:12"
+    },
+    {
+      "url": "https://smart-lab.ru/company/mozgovik/blog/1384034.php",
+      "topic": "Радикальная перемена позиции",
+      "author": "Тимофей Мартынов",
+      "comments": 94,
+      "posted_msk": "07 декабря 2026, 02:23"
+    },
+    {
+      "url": "https://smart-lab.ru/blog/1383909.php",
+      "topic": "Как Макрон Крым захватывал. Рынок акций. Пора покупать? Индекс 2260.",
+      "author": "Krechetov",
+      "comments": 19,
+      "posted_msk": "06 декабря 2026, 12:03"
+    },
+    {
+      "url": "https://smart-lab.ru/blog/1384516.php",
+      "topic": "Фондовому рынку прикажут расти благодаря 30 предложенным мерам",
+      "author": "Виктор Петров",
+      "comments": 39,
+      "posted_msk": "07 декабря 2026, 19:50"
+    },
+    {
+      "url": "https://smart-lab.ru/company/mozgovik/blog/1383448.php",
+      "topic": "Хэдхантер. Рынок труда в ноябре 2026 г. Вакансии снижаются уже 24 месяца подряд",
+      "author": "Валентин Погорелый",
+      "comments": 48,
+      "posted_msk": "04 декабря 2026, 14:34"
+    },
+    {
+      "url": "https://smart-lab.ru/company/mozgovik/blog/1384931.php",
+      "topic": "ЛУКОЙЛ: Дивидендный гэп должен быть хорошо пройден в течение полугода",
+      "author": "Олег Кузьмичев",
+      "comments": 12,
+      "posted_msk": "08 декабря 2026, 16:48"
+    },
+    {
+      "url": "https://smart-lab.ru/blog/1383208.php",
+      "topic": "Инвестиции в ребенка: квартира и портфель сгорают первыми. Что реально передается по наследству",
+      "author": "Виктор Пермяков",
+      "comments": 20,
+      "posted_msk": "04 декабря 2026, 06:33"
+    },
+    {
+      "url": "https://smart-lab.ru/blog/1385006.php",
+      "topic": "Закинул в ИИ стратегию Романа Андреева, и вот что вышло",
+      "author": "smax0",
+      "comments": 51,
+      "posted_msk": "08 декабря 2026, 18:11"
+    },
+    {
+      "url": "https://smart-lab.ru/blog/1383975.php",
+      "topic": "Тимофей, ты когда рассылаешь такие письма, изволь писать правду",
+      "author": "Балаган",
+      "comments": 52,
+      "posted_msk": "06 декабря 2026, 18:15"
+    },
+    {
+      "url": "https://smart-lab.ru/blog/1384586.php",
+      "topic": "Тимофей, Коровина на конфу больше не зови! Распугаешь оставшихся нубов",
+      "author": "Балаган",
+      "comments": 73,
+      "posted_msk": "08 декабря 2026, 04:32"
+    }
+  ]
+}

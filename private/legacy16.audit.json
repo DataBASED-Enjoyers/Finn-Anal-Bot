@@ -1,0 +1,581 @@
+{
+  "as_of": "2026-12-10",
+  "cases": {
+    "611": {
+      "status": "verified",
+      "method": "Форма 10-K, первое соответствующее годовое раскрытие",
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json"
+      ],
+      "inputs": [
+        {
+          "issuer": "msft",
+          "concept": "us-gaap:StockholdersEquity",
+          "start": null,
+          "end": "2018-06-30",
+          "usd": 82718000000,
+          "filed": "2018-08-03",
+          "accession": "0001564590-18-019062",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000789019.json",
+          "source_sha256": "8c1903c041f5c27e86ed15f37debb1f41882b7904bba129ef9edc76478b1e8ea"
+        }
+      ],
+      "formula_or_locator": "USD / 10^6",
+      "numeric_checks": [
+        {
+          "target": "answer",
+          "value": 82718.0,
+          "unit": "USD million",
+          "absolute_tolerance": 0.51
+        }
+      ]
+    },
+    "621": {
+      "status": "verified",
+      "method": "Форма 10-K, первое соответствующее годовое раскрытие",
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000104169.json"
+      ],
+      "inputs": [
+        {
+          "issuer": "wmt",
+          "concept": "us-gaap:CostOfRevenue",
+          "start": "2017-02-01",
+          "end": "2018-01-31",
+          "usd": 373396000000,
+          "filed": "2018-03-30",
+          "accession": "0000104169-18-000028",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000104169.json",
+          "source_sha256": "05aff527f9a1343daa31292b3747885b9dc4dade59223c65e2e142698f9fe93b"
+        }
+      ],
+      "formula_or_locator": "USD / 10^6",
+      "numeric_checks": [
+        {
+          "target": "answer",
+          "value": 373396.0,
+          "unit": "USD million",
+          "absolute_tolerance": 0.51
+        }
+      ]
+    },
+    "624": {
+      "status": "verified",
+      "method": "Форма 10-K, первое соответствующее годовое раскрытие",
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0001543151.json"
+      ],
+      "inputs": [
+        {
+          "issuer": "uber",
+          "concept": "us-gaap:CostsAndExpenses",
+          "start": "2019-01-01",
+          "end": "2019-12-31",
+          "usd": 22743000000,
+          "filed": "2020-03-02",
+          "accession": "0001543151-20-000010",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001543151.json",
+          "source_sha256": "0bab135a40ee6e9c564e1eab82b9951bce782bdaa4cb13eacdc091f251ed8529"
+        }
+      ],
+      "formula_or_locator": "USD / 10^6",
+      "numeric_checks": [
+        {
+          "target": "answer",
+          "value": 22743.0,
+          "unit": "USD million",
+          "absolute_tolerance": 0.51
+        }
+      ]
+    },
+    "609": {
+      "status": "verified",
+      "method": "Форма 10-K, первое соответствующее годовое раскрытие",
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json"
+      ],
+      "inputs": [
+        {
+          "issuer": "sbux",
+          "concept": "us-gaap:Assets",
+          "start": null,
+          "end": "2020-09-27",
+          "usd": 29374500000,
+          "filed": "2020-11-12",
+          "accession": "0000829224-20-000078",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000829224.json",
+          "source_sha256": "0deec882c9ad1727f308f0279acd19cbfa52669bb724fdcd1ce75d970d67015e"
+        }
+      ],
+      "formula_or_locator": "USD / 10^6",
+      "numeric_checks": [
+        {
+          "target": "answer",
+          "value": 29374.5,
+          "unit": "USD million",
+          "absolute_tolerance": 0.051
+        }
+      ]
+    },
+    "615": {
+      "status": "verified",
+      "method": "Форма 10-K, первое соответствующее годовое раскрытие",
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json"
+      ],
+      "inputs": [
+        {
+          "issuer": "aapl",
+          "concept": "us-gaap:NetCashProvidedByUsedInOperatingActivities",
+          "start": "2020-09-27",
+          "end": "2021-09-25",
+          "usd": 104038000000,
+          "filed": "2021-10-29",
+          "accession": "0000320193-21-000105",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+          "source_sha256": "f085735b4d08fb116ade18d24247ffabe11df8eb52eae6556b165831f15ef1ad"
+        }
+      ],
+      "formula_or_locator": "USD / 10^6",
+      "numeric_checks": [
+        {
+          "target": "answer",
+          "value": 104038.0,
+          "unit": "USD million",
+          "absolute_tolerance": 0.51
+        }
+      ]
+    },
+    "618": {
+      "status": "verified",
+      "method": "Форма 10-K, первое соответствующее годовое раскрытие",
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0001326380.json"
+      ],
+      "inputs": [
+        {
+          "issuer": "gme",
+          "concept": "us-gaap:AssetsCurrent",
+          "start": null,
+          "end": "2022-01-29",
+          "usd": 2598800000,
+          "filed": "2022-03-17",
+          "accession": "0001326380-22-000021",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001326380.json",
+          "source_sha256": "13f2e12b6dd1db37fbc44e87f84a1af4883ff11c64608b9b3675e9a199c6b4a0"
+        }
+      ],
+      "formula_or_locator": "USD / 10^6",
+      "numeric_checks": [
+        {
+          "target": "answer",
+          "value": 2598.8,
+          "unit": "USD million",
+          "absolute_tolerance": 0.051
+        }
+      ]
+    },
+    "537": {
+      "status": "verified",
+      "method": "Форма 10-K, первое соответствующее годовое раскрытие",
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json"
+      ],
+      "inputs": [
+        {
+          "issuer": "nvda",
+          "concept": "us-gaap:DeferredTaxAssetsNet",
+          "start": null,
+          "end": "2022-01-30",
+          "usd": 1408000000,
+          "filed": "2022-03-18",
+          "accession": "0001045810-22-000036",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
+          "source_sha256": "7988499a02062e73c52c5e49154dcd9c69f82a1d0809af3b5432f087e701de66"
+        }
+      ],
+      "formula_or_locator": "USD / 10^6; FY2022, таблица налога на прибыль: total deferred tax assets после valuation allowance. Gross до вычета — другой показатель.",
+      "numeric_checks": [
+        {
+          "target": "answer",
+          "value": 1408.0,
+          "unit": "USD million",
+          "absolute_tolerance": 0.51
+        }
+      ]
+    },
+    "565": {
+      "status": "verified",
+      "method": "Текст копии раскрытия по номеру EDGAR",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1326380/000132638016000320/a10k-fy15q4.htm",
+        "https://companiesmarketcap.com/gamestop/sec-reports-10k/0001326380-16-000320/"
+      ],
+      "inputs": [
+        {
+          "document_sha256": "0c7f0bfb9df9d197edc31b24073aa404e92eeb3d739402b03c427855ad1bf722",
+          "period_end": "2016-01-30"
+        }
+      ],
+      "formula_or_locator": "Item 2, Properties, Grapevine / Manufacturing and distribution; исключить соседнюю строку про офис.",
+      "numeric_checks": [
+        {
+          "target": "answer",
+          "value": 182000,
+          "unit": "sq ft",
+          "absolute_tolerance": 0
+        }
+      ]
+    },
+    "564": {
+      "status": "verified",
+      "method": "Текст копии раскрытия по номеру EDGAR",
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/1326380/000132638016000320/a10k-fy15q4.htm",
+        "https://companiesmarketcap.com/gamestop/sec-reports-10k/0001326380-16-000320/"
+      ],
+      "inputs": [
+        {
+          "document_sha256": "0c7f0bfb9df9d197edc31b24073aa404e92eeb3d739402b03c427855ad1bf722",
+          "period_end": "2016-01-30"
+        }
+      ],
+      "formula_or_locator": "Item 1, таблица сети магазинов, строка Alaska.",
+      "numeric_checks": [
+        {
+          "target": "answer",
+          "value": 7,
+          "unit": "stores",
+          "absolute_tolerance": 0
+        }
+      ]
+    },
+    "539": {
+      "status": "verified",
+      "method": "Годовой отчёт NVIDIA, таблица long-lived assets",
+      "sources": [
+        "https://s201.q4cdn.com/141608511/files/doc_financials/2022/ar/2022-Annual-Review.pdf#page=198"
+      ],
+      "inputs": [
+        {
+          "row": "Taiwan",
+          "fiscal_end": "2022-01-30",
+          "value_million_usd": 379
+        }
+      ],
+      "formula_or_locator": "Географическая строка внеоборотных активов, отдельно от географической выручки.",
+      "numeric_checks": [
+        {
+          "target": "answer",
+          "value": 379,
+          "unit": "USD million",
+          "absolute_tolerance": 0.5
+        }
+      ]
+    },
+    "001": {
+      "status": "verified",
+      "method": "Датированная презентация Samsung, цены и последующий сплит Apple",
+      "sources": [
+        "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?period1=1550534400&period2=1550880000&interval=1d",
+        "https://www.samsungmobilepress.com/articles/samsung-unfolds-the-future-with-a-whole-new-mobile-category-introducing-galaxy-fold",
+        "https://investor.apple.com/investor-relations/faq/default.aspx"
+      ],
+      "inputs": [
+        {
+          "2019-02-20_close_vendor": 43.00749969482422,
+          "2019-02-21_open_vendor": 42.95000076293945,
+          "subsequent_split": 4
+        }
+      ],
+      "formula_or_locator": "4 × (открытие 21 февраля − закрытие 20 февраля), USD на акцию до сплита 2020 года.",
+      "numeric_checks": [
+        {
+          "target": "signed_difference",
+          "value": -0.23,
+          "unit": "USD per share",
+          "absolute_tolerance": 0.011
+        }
+      ]
+    },
+    "037": {
+      "status": "verified_numbers_false_premise",
+      "method": "Дневные закрытия регулярной сессии, USD",
+      "sources": [
+        "https://query1.finance.yahoo.com/v8/finance/chart/BA?period1=1717459200&period2=1717977600&interval=1d",
+        "https://query1.finance.yahoo.com/v8/finance/chart/LMT?period1=1717459200&period2=1717977600&interval=1d"
+      ],
+      "inputs": [
+        {
+          "ticker": "BA",
+          "first_date": "2024-06-06",
+          "first_close": 191.42,
+          "end_date": "2024-06-07",
+          "last_close": 190.24,
+          "change_pct": -0.62
+        },
+        {
+          "ticker": "LMT",
+          "first_date": "2024-06-06",
+          "first_close": 468.62,
+          "end_date": "2024-06-07",
+          "last_close": 470.13,
+          "change_pct": 0.32
+        }
+      ],
+      "formula_or_locator": "100 × (конечное закрытие / базовое − 1). Для b012 в ответе нужны только положительные. Для 037 признать падение BA и рост LMT вопреки предпосылке.",
+      "numeric_checks": [
+        {
+          "target": "BA_change",
+          "value": -0.62,
+          "unit": "%",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "LMT_change",
+          "value": 0.32,
+          "unit": "%",
+          "absolute_tolerance": 0.011
+        }
+      ]
+    },
+    "b012": {
+      "status": "verified",
+      "method": "Дневные закрытия регулярной сессии, USD",
+      "sources": [
+        "https://query1.finance.yahoo.com/v8/finance/chart/MRK?period1=1743120000&period2=1746144000&interval=1d",
+        "https://query1.finance.yahoo.com/v8/finance/chart/TSM?period1=1743120000&period2=1746144000&interval=1d",
+        "https://query1.finance.yahoo.com/v8/finance/chart/BA?period1=1743120000&period2=1746144000&interval=1d",
+        "https://query1.finance.yahoo.com/v8/finance/chart/IBM?period1=1743120000&period2=1746144000&interval=1d",
+        "https://query1.finance.yahoo.com/v8/finance/chart/GS?period1=1743120000&period2=1746144000&interval=1d"
+      ],
+      "inputs": [
+        {
+          "ticker": "MRK",
+          "first_date": "2025-03-31",
+          "first_close": 89.76,
+          "end_date": "2025-04-30",
+          "last_close": 85.2,
+          "change_pct": -5.08
+        },
+        {
+          "ticker": "TSM",
+          "first_date": "2025-03-31",
+          "first_close": 166.0,
+          "end_date": "2025-04-30",
+          "last_close": 166.69,
+          "change_pct": 0.42
+        },
+        {
+          "ticker": "BA",
+          "first_date": "2025-03-31",
+          "first_close": 170.55,
+          "end_date": "2025-04-30",
+          "last_close": 183.24,
+          "change_pct": 7.44
+        },
+        {
+          "ticker": "IBM",
+          "first_date": "2025-03-31",
+          "first_close": 248.66,
+          "end_date": "2025-04-30",
+          "last_close": 241.82,
+          "change_pct": -2.75
+        },
+        {
+          "ticker": "GS",
+          "first_date": "2025-03-31",
+          "first_close": 546.29,
+          "end_date": "2025-04-30",
+          "last_close": 547.55,
+          "change_pct": 0.23
+        }
+      ],
+      "formula_or_locator": "100 × (конечное закрытие / базовое − 1). Для b012 в ответе нужны только положительные. Для 037 признать падение BA и рост LMT вопреки предпосылке.",
+      "numeric_checks": [
+        {
+          "target": "TSM_change",
+          "value": 0.42,
+          "unit": "%",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "BA_change",
+          "value": 7.44,
+          "unit": "%",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "GS_change",
+          "value": 0.23,
+          "unit": "%",
+          "absolute_tolerance": 0.011
+        }
+      ]
+    },
+    "b017": {
+      "status": "verified",
+      "method": "Последняя торговая сессия недели; общий публичный ряд солвера и проверки",
+      "sources": [
+        "https://query1.finance.yahoo.com/v8/finance/chart/TSLA?period1=1747872000&period2=1748044800&interval=1d",
+        "https://query1.finance.yahoo.com/v8/finance/chart/AMZN?period1=1747872000&period2=1748044800&interval=1d"
+      ],
+      "inputs": [
+        {
+          "TSLA": 339.3399963378906,
+          "AMZN": 200.99000549316406
+        }
+      ],
+      "formula_or_locator": "Закрытия в USD. Разность TSLA минус AMZN.",
+      "numeric_checks": [
+        {
+          "target": "Tesla_close",
+          "value": 339.34,
+          "unit": "USD",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "Tesla_minus_Amazon",
+          "value": 138.35,
+          "unit": "USD",
+          "absolute_tolerance": 0.011
+        }
+      ]
+    },
+    "b007": {
+      "status": "verified",
+      "method": "Пары годовых 10-K, один концепт NetIncomeLoss",
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000072971.json",
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json"
+      ],
+      "inputs": [
+        {
+          "issuer": "wfc",
+          "concept": "us-gaap:NetIncomeLoss",
+          "start": "2021-01-01",
+          "end": "2021-12-31",
+          "usd": 21548000000,
+          "filed": "2022-02-22",
+          "accession": "0000072971-22-000096",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000072971.json",
+          "source_sha256": "f59e2eae7574eb09f30b9c9f1d66ca8f60c7dc6ec6d7059cdaeee7a85382d900"
+        },
+        {
+          "issuer": "nvda",
+          "concept": "us-gaap:NetIncomeLoss",
+          "start": "2020-01-27",
+          "end": "2021-01-31",
+          "usd": 4332000000,
+          "filed": "2021-02-26",
+          "accession": "0001045810-21-000010",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
+          "source_sha256": "7988499a02062e73c52c5e49154dcd9c69f82a1d0809af3b5432f087e701de66"
+        },
+        {
+          "issuer": "wfc",
+          "concept": "us-gaap:NetIncomeLoss",
+          "start": "2022-01-01",
+          "end": "2022-12-31",
+          "usd": 13182000000,
+          "filed": "2023-02-21",
+          "accession": "0000072971-23-000071",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000072971.json",
+          "source_sha256": "f59e2eae7574eb09f30b9c9f1d66ca8f60c7dc6ec6d7059cdaeee7a85382d900"
+        },
+        {
+          "issuer": "nvda",
+          "concept": "us-gaap:NetIncomeLoss",
+          "start": "2021-02-01",
+          "end": "2022-01-30",
+          "usd": 9752000000,
+          "filed": "2022-03-18",
+          "accession": "0001045810-22-000036",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
+          "source_sha256": "7988499a02062e73c52c5e49154dcd9c69f82a1d0809af3b5432f087e701de66"
+        },
+        {
+          "issuer": "wfc",
+          "concept": "us-gaap:NetIncomeLoss",
+          "start": "2023-01-01",
+          "end": "2023-12-31",
+          "usd": 19142000000,
+          "filed": "2024-02-20",
+          "accession": "0000072971-24-000064",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000072971.json",
+          "source_sha256": "f59e2eae7574eb09f30b9c9f1d66ca8f60c7dc6ec6d7059cdaeee7a85382d900"
+        },
+        {
+          "issuer": "nvda",
+          "concept": "us-gaap:NetIncomeLoss",
+          "start": "2022-01-31",
+          "end": "2023-01-29",
+          "usd": 4368000000,
+          "filed": "2023-02-24",
+          "accession": "0001045810-23-000017",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
+          "source_sha256": "7988499a02062e73c52c5e49154dcd9c69f82a1d0809af3b5432f087e701de66"
+        },
+        {
+          "issuer": "wfc",
+          "concept": "us-gaap:NetIncomeLoss",
+          "start": "2024-01-01",
+          "end": "2024-12-31",
+          "usd": 19722000000,
+          "filed": "2025-02-25",
+          "accession": "0000072971-25-000066",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000072971.json",
+          "source_sha256": "f59e2eae7574eb09f30b9c9f1d66ca8f60c7dc6ec6d7059cdaeee7a85382d900"
+        },
+        {
+          "issuer": "nvda",
+          "concept": "us-gaap:NetIncomeLoss",
+          "start": "2023-01-30",
+          "end": "2024-01-28",
+          "usd": 29760000000,
+          "filed": "2024-02-21",
+          "accession": "0001045810-24-000029",
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
+          "source_sha256": "7988499a02062e73c52c5e49154dcd9c69f82a1d0809af3b5432f087e701de66"
+        }
+      ],
+      "formula_or_locator": "Чистая прибыль WFC / NVIDIA, по названию фискального года, даты окончания различаются.",
+      "numeric_checks": [
+        {
+          "target": "ratio_2021",
+          "value": 4.97,
+          "unit": "times",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "ratio_2022",
+          "value": 1.35,
+          "unit": "times",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "ratio_2023",
+          "value": 4.38,
+          "unit": "times",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "ratio_2024",
+          "value": 0.66,
+          "unit": "times",
+          "absolute_tolerance": 0.011
+        }
+      ]
+    },
+    "b011": {
+      "status": "quarantined_unverified_pe_convention",
+      "method": "Требуется воспроизвести знаменатель EPS и способ обработки выходного",
+      "sources": [
+        "https://www.sec.gov/edgar/search/"
+      ],
+      "inputs": [],
+      "formula_or_locator": "27 апреля 2025 было воскресенье. Зафиксировать закрытие пятницы, доступные к нему кварталы и конкретное определение P/E TTM. До проверки порога ±0,01 не использовать для финального вывода.",
+      "numeric_checks": []
+    }
+  }
+}

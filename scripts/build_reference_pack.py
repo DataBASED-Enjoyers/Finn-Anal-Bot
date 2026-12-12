@@ -120,7 +120,7 @@ def build(destination):
             title, text, observed = "Банк России · официальные курсы валют · 20 октября 2026 · USD", value, args["date"]
         docs.append({"url": url, "title": title, "text": text, "observation_end": observed,
                      "retrieved_at": "2026-10-21", "retrieval_level": "structured_api"})
-    snapshot = json.loads((ROOT / "data/numeric_snapshots/cbr_keyrate_20261020.json").read_text())
+    snapshot = json.loads((ROOT / "data/numeric_snapshots/cbr_keyrate_20261020.json").read_text(encoding="utf-8"))
     key_url = snapshot["source_url"]
     key_value = {"date": snapshot["date"], "key_rate_percent_per_year": snapshot["key_rate_pct"]}
     records.append({"name": "cbr_data", "arguments": {"date": snapshot["date"], "kind": "key_rate", "currency": "USD"}, "value": key_value})

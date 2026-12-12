@@ -42,6 +42,12 @@ class HarnessFixTests(unittest.TestCase):
                             "retrieval_level": "extracted_pdf", "text": body}])
         read = tools.read("https://example.org/annual.pdf", page=45)
         self.assertIn("Teaching table page 45", read["text"])
+        linked = tools.read("https://example.org/annual.pdf#page=45")
+        self.assertIn("Teaching table page 45", linked["text"])
+        self.assertTrue(tools.sources["S1"]["discovered_url"].endswith("#page=45"))
+        excerpt = self.tools([{"url": "https://example.org/annual.pdf#page=45", "title": "Selected row",
+                               "retrieval_level": "curated_primary_facts", "text": "Revenue in 2024: 250."}])
+        self.assertIn("2024: 250", excerpt.read("https://example.org/annual.pdf#page=45")["text"])
 
     def test_live_pdf_extracts_beyond_page_40(self):
         from pypdf import PdfWriter
@@ -66,6 +72,7 @@ class HarnessFixTests(unittest.TestCase):
         self.assertNotIn("noise", read["text"])
         self.assertEqual(request.call_args.kwargs["kind"], "public")
         self.assertFalse(request.call_args.kwargs["retry"])
+        self.assertTrue(request.call_args.kwargs["public_source"])
 
     def test_final_view_keeps_later_sources_nonempty_and_prioritizes_owned_evidence(self):
         sources = [{"id": f"S{i}", "text": f"Source {i}. " + "Context " * 1100,
@@ -111,6 +118,21 @@ class HarnessFixTests(unittest.TestCase):
         tools = self.tools([])
         coordinator = Coordinator(tools.client, tools, "Research", None, "en")
         self.assertNotEqual(coordinator.task_id("issuer.report"), coordinator.task_id("issuer-report"))
+
+    def test_no_delegation_keeps_public_tools_and_rejects_unavailable_assignments(self):
+        tools = self.tools([])
+        coordinator = Coordinator(tools.client, tools, "Research", None, "en", ablation="no-delegation")
+        call = helpers.call("delegate_research", {"role": "reports", "goal": "Find issuer revenue",
+                            "owns": ["issuer.revenue"]}, "attempt")
+        rejected = coordinator.dispatch([call])
+        self.assertIn("Delegation is disabled", rejected[0]["content"])
+        self.assertFalse(coordinator.jobs)
+        with patch.object(tools.client, "chat", return_value={"role": "assistant", "content": "Report"}) as chat:
+            self.assertEqual(coordinator.run(), "Report")
+        public_tools = {schema["function"]["name"] for schema in chat.call_args_list[0].kwargs["tools"]}
+        self.assertIn("search", public_tools)
+        self.assertIn("read", public_tools)
+        self.assertNotIn("delegate_research", public_tools)
 
     def test_global_quote_worker_can_search_and_read_a_dated_table(self):
         corpus = self.fx.root / "prices.json"

@@ -7,8 +7,10 @@ import re
 import yaml
 
 from finmas_config import ROOT, ConfigError
+from .market_analysis import ANALYSIS_TOOLS
 
-PUBLIC_TOOLS = {"search", "read", "market_data", "cbr_data", "calculate"}
+PUBLIC_TOOLS = {"search", "read", "market_data", "cbr_data", "calculate"} | ANALYSIS_TOOLS
+DISCARDED_HANDOFF_ISSUES = {"uncited_finding", "worker_output_truncated"}
 
 
 class AgentCatalog:

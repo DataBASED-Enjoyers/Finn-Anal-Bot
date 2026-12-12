@@ -1,6 +1,7 @@
 """Run journal, shared budgets and provider client. No orchestration framework."""
 from __future__ import annotations
-from urllib.parse import urlsplit
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass, fields
 from concurrent.futures import Future
 from copy import deepcopy
@@ -17,9 +18,26 @@ import urllib.request
 import uuid
 
 from finmas_config import ConfigError, Settings
-from .net import classify_network_error, open_url
+from .net import NetworkPolicyError, classify_network_error, open_url
 
-HTTP_SEMAPHORE = threading.BoundedSemaphore(4)
+HTTP_CONCURRENCY = 8
+HTTP_SEMAPHORE = threading.BoundedSemaphore(HTTP_CONCURRENCY)
+
+
+_span = ContextVar("finmas_span", default=None)
+
+
+@contextmanager
+def trace_span(**identifiers):
+    token = _span.set({**(_span.get() or {}), **identifiers})
+    try:
+        yield
+    finally:
+        _span.reset(token)
+
+
+def inherited_span():
+    return dict(_span.get() or {})
 
 
 def utc_now():
@@ -93,6 +111,31 @@ class Budget:
         self.used = dict(model_calls=0, model_http_attempts=0, tool_calls=0,
                          search_calls=0, read_calls=0, tool_http_attempts=0, output_tokens=0)
         self.reserved_output = 0
+        self.tail_calls = self.tail_tokens = 0
+        self.worker_memos = {}
+        self.comparison_search_reserved = False
+
+    def hold_tail(self, calls, tokens):
+        # Changed between phases, after worker threads have joined.
+        with self.lock:
+            self.tail_calls, self.tail_tokens = calls, tokens
+
+    def hold_worker_memos(self, actors):
+        # A parallel round starts and ends with no in-flight worker requests.
+        with self.lock:
+            if not actors:
+                self.worker_memos.clear()
+                return {}
+            remaining = (self.limits.output_tokens - self.used["output_tokens"] - self.reserved_output
+                         - self.tail_tokens - min(2048, self.limits.output_tokens // 3))
+            # Leave room for evidence acquisition even under a small episode budget.
+            per_worker = min(800, max(0, remaining // len(actors) - 256))
+            self.worker_memos = dict.fromkeys(actors, per_worker)
+            return self.worker_memos.copy()
+
+    @property
+    def phase_model_limit(self):
+        return self.limits.model_calls - self.tail_calls
 
     def remaining_seconds(self):
         remaining = self.limits.episode_seconds - (time.perf_counter() - self.started)
@@ -107,25 +150,43 @@ class Budget:
                 raise BudgetExceeded(name)
             self.used[name] += 1
 
-    def take_tool(self, name):
+    def hold_comparison_search(self):
+        with self.lock:
+            self.comparison_search_reserved = (
+                self.used["search_calls"] + 1 < self.limits.search_calls and
+                self.used["tool_calls"] + 1 < self.limits.tool_calls)
+            return self.comparison_search_reserved
+
+    def release_comparison_search(self):
+        with self.lock:
+            self.comparison_search_reserved = False
+
+    def take_tool(self, name, *, comparison_search=False):
         with self.lock:
             self.remaining_seconds()
             counters = ["tool_calls"] + ({"search": ["search_calls"], "read": ["read_calls"]}.get(name, []))
-            if any(self.used[key] >= getattr(self.limits, key) for key in counters):
+            held = self.comparison_search_reserved and not comparison_search
+            if any(self.used[key] >= getattr(self.limits, key) - (held and key in {"tool_calls", "search_calls"})
+                   for key in counters):
                 raise BudgetExceeded("tool_budget:" + name)
+            if comparison_search:
+                self.comparison_search_reserved = False
             for key in counters:
                 self.used[key] += 1
 
-    def reserve_model(self, desired, final=False):
+    def reserve_model(self, desired, final=False, *, memo_actor=None):
         with self.lock:
             self.remaining_seconds()
-            if self.used["model_calls"] >= self.limits.model_calls - (0 if final else 1):
+            if self.used["model_calls"] >= self.phase_model_limit - (0 if final else 1):
                 raise BudgetExceeded("model_calls_reserved_for_final")
             final_reserve = 0 if final else min(2048, self.limits.output_tokens // 3)
-            available = self.limits.output_tokens - self.used["output_tokens"] - self.reserved_output - final_reserve
+            held = sum(self.worker_memos.values()) - self.worker_memos.get(memo_actor, 0)
+            available = (self.limits.output_tokens - self.used["output_tokens"] - self.reserved_output
+                         - final_reserve - self.tail_tokens - held)
             cap = min(desired, available)
             if cap < 128:
                 raise BudgetExceeded("output_tokens_reserved_for_final")
+            self.worker_memos.pop(memo_actor, None)
             self.reserved_output += cap
             self.used["model_calls"] += 1
             return cap
@@ -139,6 +200,8 @@ class Budget:
     def snapshot(self):
         with self.lock:
             return {**self.used, "reserved_output_tokens": self.reserved_output,
+                    "held_tail_calls": self.tail_calls, "held_tail_tokens": self.tail_tokens,
+                    "held_worker_memo_tokens": sum(self.worker_memos.values()),
                     "elapsed_seconds": round(time.perf_counter() - self.started, 4)}
 
 
@@ -146,11 +209,13 @@ class Journal:
     def __init__(self, root, settings, metadata, run_id=None):
         self.run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8]
         self.path = Path(root) / self.run_id
-        self.path.mkdir(parents=True, exist_ok=False)
+        self.path.mkdir(parents=True, mode=0o700, exist_ok=False)
         self.settings = settings
         self.lock = threading.RLock()
         self.sequence = 0
-        self.meta = {"run_id": self.run_id, "created_at": utc_now(), "state": "running", **metadata}
+        self.meta = {"run_id": self.run_id, "created_at": utc_now(), "state": "running",
+                     "harness": "finmas-python", "trace_schema": 2,
+                     "model_identity": settings.model_identity(), **metadata}
         self.write_json("run.json", self.meta)
 
     def write_json(self, name, value):
@@ -158,17 +223,28 @@ class Journal:
             destination = self.path / name
             temporary = destination.with_suffix(destination.suffix + ".tmp")
             temporary.write_text(json.dumps(self.settings.sanitize(value), ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
-            temporary.replace(destination)
+            # A Windows reader can briefly prevent replacement even after writing the new file.
+            for delay in (0.01, 0.03, 0.06, 0.12, 0.24, 0.48, 0):
+                try:
+                    temporary.replace(destination)
+                    break
+                except PermissionError as error:
+                    if not delay or getattr(error, "winerror", None) not in {5, 32, 33}:
+                        raise
+                    time.sleep(delay)
 
     def event(self, kind, **data):
         with self.lock:
             self.sequence += 1
-            value = self.settings.sanitize({"seq": self.sequence, "at": utc_now(), "kind": kind, **data})
+            value = self.settings.sanitize({"seq": self.sequence, "at": utc_now(), "run_id": self.run_id,
+                                            **(_span.get() or {}), "kind": kind, **data})
             with (self.path / "events.jsonl").open("a", encoding="utf-8") as stream:
                 stream.write(json.dumps(value, ensure_ascii=False, allow_nan=False) + "\n")
             return value
 
     def finish(self, **result):
+        self.event("run_finished", state=result.get("state"), error=result.get("error"),
+                   budget=(result.get("metrics") or {}).get("budget"))
         self.meta.update(result, finished_at=utc_now())
         self.write_json("run.json", self.meta)
 
@@ -193,9 +269,11 @@ class Client:
         self.semaphore = HTTP_SEMAPHORE
         self.lock = threading.Lock()
         self.model_attempts = []
+        self.returned_models = set()
         self.web_success = {"search": 0, "fetch": 0}
         self.web_unknown_attempts = 0
         self.truncated_actors = set()
+        self.last_finish_reasons = {}
         self.final_finish_reasons = {}
         self.request_cache = {}
         self.request_inflight = {}
@@ -206,12 +284,12 @@ class Client:
             if type(value) not in {int, float} or not math.isfinite(value) or value < 0:
                 raise ConfigError("pricing." + key + " must be a nonnegative number")
 
-    def request(self, url, payload=None, key=None, kind="public", actor="tools", retry=True):
+    def request(self, url, payload=None, key=None, kind="public", actor="tools", retry=True, *, public_source=False):
         # Only successful evidence requests are reused, within this one run.
         # Model completions are never cached or replayed here.
         if kind == "model":
             return self._request(url, payload, key, kind, actor, retry)
-        fingerprint = hashlib.sha256(json.dumps([kind, url, payload, key], sort_keys=True).encode()).hexdigest()
+        fingerprint = hashlib.sha256(json.dumps([kind, url, payload, key, public_source], sort_keys=True).encode()).hexdigest()
         with self.lock:
             cached = fingerprint in self.request_cache
             flight = self.request_inflight.get(fingerprint)
@@ -228,7 +306,8 @@ class Client:
                                reuse="completed" if cached else "in_flight")
             return result if cached else deepcopy(flight.result(timeout=self.budget.remaining_seconds()))
         try:
-            result = self._request(url, payload, key, kind, actor, retry)
+            options = {"public_source": True} if public_source else {}
+            result = self._request(url, payload, key, kind, actor, retry, **options)
             with self.lock:
                 self.request_cache[fingerprint] = deepcopy(result)
             flight.set_result(result)
@@ -240,8 +319,8 @@ class Client:
             with self.lock:
                 self.request_inflight.pop(fingerprint, None)
 
-    def _request(self, url, payload=None, key=None, kind="public", actor="tools", retry=True):
-        attempts = 2 if retry else 1
+    def _request(self, url, payload=None, key=None, kind="public", actor="tools", retry=True, *, public_source=False):
+        attempts = 2 if retry or kind == "model" else 1
         for attempt in range(1, attempts + 1):
             counter = "model_http_attempts" if kind == "model" else "tool_http_attempts"
             self.budget.take(counter)
@@ -267,7 +346,8 @@ class Client:
                 if payload is not None:
                     headers["Content-Type"] = "application/json"
                 req = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode() if payload is not None else None, headers=headers)
-                with open_url(req, timeout, self.context, self.settings.network_options) as response:
+                response_limit = {"public_binary": 16_000_000, "public": 6_000_000}.get(kind, 2_000_000)
+                with open_url(req, timeout, self.context, self.settings.network_options, public_source=public_source) as response:
                     record.update(http_status=response.status, headers_seconds=time.perf_counter() - started,
                                   provider_request_id=response.headers.get("x-request-id") or response.headers.get("request-id"))
                     parts, size = [], 0
@@ -277,14 +357,13 @@ class Client:
                         if not chunk:
                             break
                         size += len(chunk)
-                        limit = 16_000_000 if kind == "public_binary" and urlsplit(url).path.lower().endswith(".pdf") else 2_000_000
-                        if size > limit:
-                            raise ProviderError("response_too_large", f"Response exceeds {limit // 1_000_000} MB")
+                        if size > response_limit:
+                            raise ProviderError("response_too_large", f"Response exceeds {response_limit // 1_000_000} MB")
                         parts.append(chunk)
                     body = b"".join(parts)
                     charset = response.headers.get_content_charset() if hasattr(response.headers, "get_content_charset") else None
                     text = body.decode(charset or "utf-8", "replace")
-                    if kind == "public_binary":
+                    if kind == "public_binary" or kind == "public" and body.startswith(b"%PDF-"):
                         data = body
                     elif kind == "public":
                         data = text
@@ -298,6 +377,8 @@ class Client:
                               error=self.settings.redact(error.read(1600).decode("utf-8", "replace")))
             except (BudgetExceeded, ProviderError) as error:
                 record.update(state=getattr(error, "state", "budget_exceeded"), error=str(error))
+            except NetworkPolicyError as error:
+                record.update(state="network_policy_denied", error=str(error))
             except (json.JSONDecodeError, UnicodeError) as error:
                 record.update(state="invalid_payload", error=str(error))
             except Exception as error:
@@ -323,6 +404,8 @@ class Client:
             if record["state"] == "ok":
                 return data
             transient = record.get("http_status") in {408, 429, 500, 502, 503, 504} or record["state"] in {"timeout", "connection_reset"}
+            # DNS resolution failed before any request body was sent.
+            transient = record["state"] == "dns_error" or retry and transient
             if not transient or attempt == attempts:
                 raise ProviderError(record["state"], self.settings.redact(record.get("error", "HTTP request failed")), record.get("http_status"))
             self.journal.event("retry", actor=actor, request_id=request_id, reason=record["state"])
@@ -330,14 +413,33 @@ class Client:
             time.sleep(min(0.4 * attempt, max(0, self.budget.remaining_seconds() - 0.01)))
         raise AssertionError("unreachable")
 
-    def chat(self, messages, tools=None, actor="single", final=False, output_cap=1000):
-        if not self.settings.api_key:
-            raise ConfigError("Model API key is missing; fill .env")
-        cap = self.budget.reserve_model(min(output_cap, self.settings.params.get("max_tokens", 4096)), final)
+    def chat(self, messages, tools=None, actor="single", final=False, output_cap=1000, *,
+             disable_thinking=False, worker_memo=False):
+        with trace_span(model_call_id=uuid.uuid4().hex):
+            self.journal.event("model_started", actor=actor, final=final,
+                               requested_model=self.settings.api_model, desired_output_tokens=output_cap,
+                               budget=self.budget.snapshot(), worker_memo=worker_memo)
+            try:
+                if not self.settings.api_key:
+                    raise ConfigError("Model API key is missing; fill .env")
+                return self._chat(messages, tools, actor, final, output_cap, disable_thinking, worker_memo)
+            except Exception as exc:
+                self.journal.event("model_failed", actor=actor, error=str(exc),
+                                   error_type=type(exc).__name__, state=getattr(exc, "state", None),
+                                   budget=self.budget.snapshot())
+                raise
+
+    def _chat(self, messages, tools, actor, final, output_cap, disable_thinking, worker_memo):
+        cap = self.budget.reserve_model(min(output_cap, self.settings.params.get("max_tokens", 4096)), final,
+                                        memo_actor=actor if worker_memo else None)
         response = None
         try:
             body = {**self.settings.params, "model": self.settings.api_model, "messages": messages,
                     "max_tokens": cap, "stream": False}
+            if disable_thinking:
+                body["thinking"] = {"type": "disabled"}
+                body.pop("reasoning_effort", None)
+                self.journal.event("generation_override", actor=actor, thinking="disabled", reason="bounded_rendering_pass")
             if tools:
                 body.update(tools=tools, tool_choice="auto")
             # Do not replay a model request whose unknown completion could consume
@@ -346,14 +448,29 @@ class Client:
             try:
                 choice = response["choices"][0]
                 message = choice["message"]
-                if message.get("role") != "assistant":
+                if not isinstance(message, dict) or message.get("role") != "assistant":
                     raise ValueError("Expected assistant message")
+                calls = message.get("tool_calls") or []
+                if not isinstance(calls, list) or any(not isinstance(c, dict) or not isinstance(c.get("id"), str) for c in calls):
+                    raise ValueError("Malformed provider tool calls")
+                if len({c["id"] for c in calls}) != len(calls):
+                    raise ValueError("Duplicate provider tool call IDs")
             except (KeyError, IndexError, TypeError, ValueError) as error:
                 raise ProviderError("protocol_error", "Missing/invalid assistant choice") from error
-            self.journal.event("model_message", actor=actor, returned_model=response.get("model"),
-                               finish_reason=choice.get("finish_reason"), message=message)
-            if final:
+            returned = response.get("model")
+            if isinstance(returned, str):
                 with self.lock:
+                    self.returned_models.add(returned)
+            reasoning = message.get("reasoning_content")
+            details = (response.get("usage") or {}).get("completion_tokens_details") or {}
+            self.journal.event("model_message", actor=actor, returned_model=returned,
+                               requested_model=self.settings.api_model, response_id=response.get("id"),
+                               finish_reason=choice.get("finish_reason"), message=message,
+                               reasoning_chars=len(reasoning) if isinstance(reasoning, str) else None,
+                               reasoning_tokens=details.get("reasoning_tokens"), output_cap=cap)
+            with self.lock:
+                self.last_finish_reasons[actor] = choice.get("finish_reason")
+                if final:
                     self.final_finish_reasons[actor] = choice.get("finish_reason")
             if choice.get("finish_reason") == "length":
                 with self.lock:
@@ -363,12 +480,15 @@ class Client:
         finally:
             usage = cache_accounting(response.get("usage") if response else None)
             self.budget.settle_output(cap, usage["completion_tokens"])
+            self.journal.event("budget_settled", actor=actor, reserved=cap,
+                               reported_completion_tokens=usage["completion_tokens"], budget=self.budget.snapshot())
             self.journal.write_json("live_metrics.json", self.metrics())
 
     def metrics(self):
         with self.lock:
             attempts, web_success = list(self.model_attempts), dict(self.web_success)
             request_reuse = dict(self.request_reuse)
+            returned_models = sorted(self.returned_models)
         totals = {name: 0 for name in ("prompt_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens", "completion_tokens")}
         complete = 0
         valid_hits, valid_misses, cache_accounted = 0, 0, 0
@@ -400,7 +520,7 @@ class Client:
         tool_cost = sum(web_success[k] * self.pricing[k + "_per_success_usd"] for k in ("search", "fetch"))
         denominator = valid_hits + valid_misses
         all_known = complete == len(attempts) and self.web_unknown_attempts == 0
-        return dict(known_token_totals=totals, model_http_attempts=len(attempts), usage_complete_attempts=complete,
+        return dict(returned_models=returned_models, known_token_totals=totals, model_http_attempts=len(attempts), usage_complete_attempts=complete,
                     usage_coverage=complete / len(attempts) if attempts else None,
                     known_cache_hit_fraction=valid_hits / denominator if denominator else None,
                     valid_cache_hit_tokens=valid_hits, valid_cache_miss_tokens=valid_misses,

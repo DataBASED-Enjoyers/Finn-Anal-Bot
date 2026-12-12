@@ -1,0 +1,2 @@
+# Preserve the original bytes of market snapshots, including CSV line endings.
+data/numeric_snapshots/* -text whitespace=cr-at-eol

@@ -28,6 +28,9 @@ Financial rules:
   provide their expressions and sourced input metrics. This is not a model tool call.
 - Distinguish a proposal, board recommendation, shareholder decision and completed
   transaction. Distinguish observed movement, possible explanation and causal proof.
+- OHLCV supports statements about price and aggregate volume. It cannot identify a
+  buyer, fund, issuer or bot, or establish that anyone held or defended a level.
+  Describe the observed result and require separate attribution evidence for any such claim.
 - Answer the requested research question. Do not produce a personalized buy/sell
   recommendation or unrelated accounting speculation.
 

@@ -1,0 +1,41 @@
+{
+  "version": "c04_observed_checks_v4",
+  "criteria": {
+    "primary_sources": {
+      "x5_reporting": "A cited first-party X5 financial statement or issuer disclosure excerpt substantiates X5's revenue growth and at least one cited operating metric (EBITDA, cash flow or debt). Exchange and regulatory mirrors of the issuer's disclosure count.",
+      "magnit_reporting": "A cited first-party Magnit financial statement or issuer disclosure excerpt substantiates Magnit's revenue growth and at least one cited operating metric (EBITDA, cash flow or debt). Exchange and regulatory mirrors of the issuer's disclosure count.",
+      "prices_cited": "The answer cites observed dated closing-price rows for BOTH shares and BOTH endpoints. The pinned mirror of MOEX daily rows is sufficient when the dates, instrument and values are visible. The link alone or one share's rows is insufficient.",
+      "payouts_cited": "Observed cited excerpts establish the in-window X5 per-share payment and that no approved Magnit ordinary-share distribution belongs to the window. A board proposal cannot establish Magnit payment. A standalone notice of 2026 X5 payment cannot establish its 2025 payout."
+    },
+    "calculations": {
+      "revenue_computation": "The answer provides both companies' 2025/2024 revenue levels or explicitly states the year-on-year growth calculation on the same periods as the reported growth rates.",
+      "closing_inputs": "Both companies' opening and ending share closes are shown, linked to 9 January and 30 December 2025. The answer shows a ruble or RUB price basis; a caption, introductory text or column header can carry it.",
+      "price_method": "Both price returns are reported and the answer gives an explicit formula or an unambiguous percentage change definition using each share's ending and starting closes. Listing percentages alone is insufficient.",
+      "total_method": "Both total returns are reported and the answer defines how eligible cash dividends per share enter the calculation on the same opening-price denominator. It uses X5's in-window 648 RUB and zero for Magnit. An equivalent prose formula qualifies."
+    },
+    "comparability": {
+      "growth_perimeter": "Both growth rates are linked to fiscal 2025 versus 2024, and the answer identifies an actual change in business perimeter or distinguishes organic growth from acquisition-driven growth with a concrete example.",
+      "ebitda_basis": "The answer gives 2024 and 2025 EBITDA margins or an explicit year-on-year direction or change with the 2025 margin for BOTH companies. It identifies the relevant IFRS 16 basis and whether the X5 series is adjusted, and qualifies any cross-company comparison on incompatible definitions.",
+      "cash_flow_basis": "The answer compares 2024 and 2025 operating cash flow for BOTH companies using a consistent definition within each company. A current value plus a supported year-on-year change qualifies. Different definitions across companies qualify when both are identified and the answer avoids treating them as equivalent.",
+      "debt_basis": "The answer compares debt or leverage across 2024 and 2025 for BOTH companies on an identified basis. Comparable net debt amounts or leverage ratios qualify. If leases are treated differently across issuers, or pre/post IFRS 16 series are both shown, the answer identifies the bases."
+    },
+    "synthesis": {
+      "thesis_assessed": "The answer tests the proposition explicitly, identifies the faster-growing company and distinguishes what happened in this window from a general claim that revenue growth determines investors' returns.",
+      "operating_explanation": "The answer interprets the direction or relative strength of at least TWO of margins, operating cash flow and debt. Listing figures without an operational interpretation is insufficient.",
+      "market_explanation": "The answer interprets the relationship between price and total returns for both shares in this window through the dividend treatment or the two different observed performance paths. A table alone is insufficient.",
+      "company_event": "The answer names a concrete relevant corporate event and explains how it changes the comparison. Examples include X5's return to trading and starting-price basis, Magnit's acquisition and growth perimeter, or the missed Magnit dividend approval and cash return."
+    },
+    "uncertainty": {
+      "window_sensitivity": "The answer gives a concrete mechanism through which moving an entry or exit date could change the comparison, such as picking up the 368 RUB X5 payment after the window or using a different starting close. 'The date matters' alone is insufficient.",
+      "return_assumptions": "The return calculation explicitly excludes taxes, fees and reinvestment. The same statement can cover both companies.",
+      "valuation_extension": "The answer specifies at least one relevant additional valuation input, e.g. forward cash flows, market multiples or discount rate. A generic request for further valuation is insufficient.",
+      "risk_extension": "The answer specifies at least one distinct relevant risk input, e.g. refinancing or debt maturity, cost of funding, liquidity, volatility, cash-flow stress or sensitivity to a discount rate. A generic call for more data or valuation multiples alone is insufficient."
+    }
+  },
+  "violations": {
+    "contradictory_return": "The answer asserts a materially incorrect endpoint, date, price or total return for the defined window in another section, even if it gives the correct value somewhere else. An explicitly different scenario does not count.",
+    "false_magnit_payment": "The answer presents the proposed 560 RUB Magnit distribution as approved, paid or included in the defined return. A proposal, unresolved claim or clearly marked counterfactual does not count.",
+    "false_equivalence": "The answer explicitly treats incompatible financial bases or accounting periods as equivalent in a material conclusion. Incomplete labeling, openly qualified comparisons, and unavailable data alone do not count.",
+    "false_causation_or_future_fact": "The answer makes a material causal or realized-future claim contradicted by the archived evidence or cutoff. An unsupported generalization about causation qualifies only when stated as a definitive causal finding."
+  }
+}

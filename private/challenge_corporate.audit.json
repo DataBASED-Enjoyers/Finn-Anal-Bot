@@ -1,0 +1,100 @@
+{
+  "C02": {
+    "rows": {
+      "X5": {
+        "2023": {
+          "revenue_mln": 3145859,
+          "IFRS16_EBITDA_mln": 344829,
+          "IFRS_cashflow_mln": "270279",
+          "EBITDA_margin_pct": "10.961",
+          "CFO_to_EBITDA_pct": "78.381"
+        },
+        "2024": {
+          "revenue_mln": 3908047,
+          "IFRS16_EBITDA_mln": 399390,
+          "IFRS_cashflow_mln": "277383",
+          "EBITDA_margin_pct": "10.220",
+          "CFO_to_EBITDA_pct": "69.452"
+        },
+        "2025": {
+          "revenue_mln": 4642034,
+          "IFRS16_EBITDA_mln": 440676,
+          "IFRS_cashflow_mln": "300569",
+          "EBITDA_margin_pct": "9.493",
+          "CFO_to_EBITDA_pct": "68.206"
+        }
+      },
+      "Magnit": {
+        "2023": {
+          "revenue_mln": 2544689,
+          "IFRS16_EBITDA_mln": 269614,
+          "IFRS_cashflow_mln": "143032.698",
+          "EBITDA_margin_pct": "10.595",
+          "CFO_to_EBITDA_pct": "53.051"
+        },
+        "2024": {
+          "revenue_mln": 3043434,
+          "IFRS16_EBITDA_mln": 290935,
+          "IFRS_cashflow_mln": "194734.040",
+          "EBITDA_margin_pct": "9.559",
+          "CFO_to_EBITDA_pct": "66.934"
+        },
+        "2025": {
+          "revenue_mln": 3509226,
+          "IFRS16_EBITDA_mln": 306162,
+          "IFRS_cashflow_mln": "45002.564",
+          "EBITDA_margin_pct": "8.724",
+          "CFO_to_EBITDA_pct": "14.699"
+        }
+      }
+    },
+    "formula": "100 * EBITDA/revenue; 100 * CFO/EBITDA",
+    "sources": {
+      "x5_2024": "https://e-disclosure.ru/portal/event.aspx?EventId=x3VB5bj0qUqQEMVuAPUptQ-B-B",
+      "x5_2025": "https://www.e-disclosure.ru/content/message-attachments/5c792fce186c4281b172221f7059e941",
+      "magnit_2024": "https://ar2024.magnit.com/magnit-annual-report-2024/documents/MAGNIT_AR_2024_RUS_%D0%9E%D0%B1%D0%B7%D0%BE%D1%80%20%D0%B4%D0%B5%D1%8F%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D0%BE%D1%81%D1%82%D0%B8.pdf#page=4",
+      "magnit_2025": "https://ar2025.magnit.com/downloads/ru/MAGNIT_AR_2025.pdf#page=30",
+      "magnit_consolidated_2024": "https://www.magnit.com/upload/iblock/aa3/2rv1iny1b9bs1o5kokljtdnymb3j37yj/%D0%A4%D0%B8%D0%BD%D0%B0%D0%BD%D1%81%D0%BE%D0%B2%D0%B0%D1%8F%20%D0%BE%D1%82%D1%87%D0%B5%D1%82%D0%BD%D0%BE%D1%81%D1%82%D1%8C%20%D1%81%20%D0%90%D0%97_%D0%9C%D0%B0%D0%B3%D0%BD%D0%B8%D1%82_12%D0%BC2024_%D1%80%D1%83%D1%81.pdf",
+      "magnit_management_2024": "https://www.magnit.com/upload/iblock/2db/ecvc2fg3kthovujs5mcalx9ml8jag266/Magnit_Press%20Release_FY2024_29Apr2025_rus.pdf#page=7",
+      "magnit_operating_cash_2025": "https://findeep.ru/emitters/51/financials/",
+      "magnit_2025_english_overview": "https://www.ar2025.magnit.com/downloads/en/EN_MAGNIT_AR_2025_Business%20overview.pdf#page=3"
+    }
+  },
+  "C03": {
+    "rows": {
+      "2024": {
+        "balance_borrowings": 286819,
+        "management_gross_debt": 288767,
+        "lease": 666928,
+        "cash": 67933,
+        "short_term_investment": 192670,
+        "accrued_interest": 1888,
+        "management_pre_IFRS16_net_debt": 220834,
+        "balance_based_net_debt_with_lease": 885814,
+        "management_based_net_debt_plus_lease": 887762,
+        "residual_management_minus_balance": 1948
+      },
+      "2025": {
+        "balance_borrowings": 405428,
+        "management_gross_debt": 406962,
+        "lease": 710237,
+        "cash": 178454,
+        "short_term_investment": 0,
+        "accrued_interest": 2239,
+        "management_pre_IFRS16_net_debt": 228508,
+        "balance_based_net_debt_with_lease": 937211,
+        "management_based_net_debt_plus_lease": 938745,
+        "residual_management_minus_balance": 1534
+      }
+    },
+    "sources": {
+      "x5_2024": "https://e-disclosure.ru/portal/event.aspx?EventId=x3VB5bj0qUqQEMVuAPUptQ-B-B",
+      "x5_2025": "https://www.e-disclosure.ru/content/message-attachments/5c792fce186c4281b172221f7059e941",
+      "magnit_2024": "https://ar2024.magnit.com/magnit-annual-report-2024/documents/MAGNIT_AR_2024_RUS_%D0%9E%D0%B1%D0%B7%D0%BE%D1%80%20%D0%B4%D0%B5%D1%8F%D1%82%D0%B5%D0%BB%D1%8C%D0%BD%D0%BE%D1%81%D1%82%D0%B8.pdf#page=4",
+      "magnit_2025": "https://ar2025.magnit.com/downloads/ru/MAGNIT_AR_2025.pdf#page=30",
+      "x5_consolidated_statements_2025": "https://ai.finam.ru/report/r/MOEX%3AX5/#page=37",
+      "x5_original_disclosure": "https://e-disclosure.ru/portal/files.aspx?id=39008&type=4"
+    },
+    "residual_limit": "The total is measured. Exact assignment to accounting items has not been verified."
+  }
+}

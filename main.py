@@ -6,7 +6,7 @@ from pathlib import Path
 
 from finmas_config import ConfigError, ROOT, load_settings
 from finmas.experiments import evaluate_batch, prepare_corpus, run_benchmark
-from finmas.pipeline import run_research
+from finmas.pipeline import MAS_ABLATIONS, run_research
 
 
 def main():
@@ -26,11 +26,14 @@ def main():
     ask.add_argument("--as-of", help="ISO datetime with timezone; default now")
     ask.add_argument("--language", choices=["ru", "en"], default="ru")
     ask.add_argument("--corpus", type=Path)
-    ask.add_argument("--ablation", choices=["no-events", "no-messages"])
+    ask.add_argument("--ablation", choices=sorted(set().union(*MAS_ABLATIONS.values())))
     for name, help_text in [("prepare", "Collect common evidence once; Search/Fetch may incur costs"),
                             ("bench", "Repeated comparison on the same tasks")]:
         command = commands.add_parser(name, help=help_text)
-        command.add_argument("--dataset", choices=["rf12", "fsc12", "dev", "both", "challenge"], default="rf12")
+        datasets = ["rf12", "fsc12", "dev", "both", "challenge", "global50", "research"]
+        if name == "bench":
+            datasets.extend(("holdout", "review"))
+        command.add_argument("--dataset", choices=datasets, default="rf12")
         command.add_argument("--ids", nargs="+", help="Optional task IDs")
         if name == "prepare":
             command.add_argument("--out", type=Path, default=ROOT / "corpora/pilot.json")
@@ -38,14 +41,22 @@ def main():
             retrieval = command.add_mutually_exclusive_group(required=True)
             retrieval.add_argument("--corpus", type=Path, help="Frozen evidence from prepare")
             retrieval.add_argument("--live", action="store_true", help="Exploratory live comparison")
-            command.add_argument("--modes", nargs="+", default=["workflow", "single", "coordinated"])
-            command.add_argument("--repeats", type=int, default=2)
+            command.add_argument("--modes", nargs="+", default=["workflow", "single", "mas", "coordinated"])
+            command.add_argument("--repeats", type=int, default=3)
             command.add_argument("--seed", type=int, default=42)
-            command.add_argument("--ablation", choices=["no-events", "no-messages"])
+            command.add_argument("--ablation", choices=sorted(set().union(*MAS_ABLATIONS.values())))
+            command.add_argument("--workers", type=int, default=1, help="Concurrent solver episodes, 1..8")
+            command.add_argument("--resume", type=Path, help="Continue an interrupted batch with the identical plan")
             command.add_argument("--evaluate", action="store_true", help="Run the separately billed blind judge after the benchmark")
+    forecast = commands.add_parser("forecast", help="Forecast retail growth with two separately released evidence packets")
+    forecast.add_argument("--mode", choices=["workflow", "single", "mas", "coordinated"], default="single")
     evaluate = commands.add_parser("eval", help="Blind quality judge, separately billed; keeps existing grades")
     evaluate.add_argument("batch", type=Path, help="Batch folder or batch.json")
-    evaluate.add_argument("--force", action="store_true", help="Paid re-evaluation; preserves previous grades and their costs")
+    evaluate.add_argument("--force", action="store_true", help="Evaluate with the current rubric and preserve prior grades; C04 reuses identical decisions")
+    evaluate.add_argument("--workers", type=int, default=1, help="Concurrent judge calls, 1..8")
+    evaluate.add_argument("--first-candidate", action="store_true", help="Grade the saved first article with the same blinded rubric")
+    evaluate.add_argument("--verified-only", action="store_true", help="Only grade independently audited references")
+    evaluate.add_argument("--retry-missing", action="store_true", help="Retry only failed judge calls and archive their previous costs")
     args = parser.parse_args()
     try:
         if args.command == "clean":
@@ -66,12 +77,19 @@ def main():
             print(json.dumps(prepare_corpus(settings, args.dataset, args.ids, args.out, args.runs), ensure_ascii=False, indent=2))
         elif args.command == "bench":
             directory = run_benchmark(settings, args.dataset, args.ids, args.modes, args.repeats, args.runs,
-                                      args.corpus, args.seed, args.ablation)
+                                      args.corpus, args.seed, args.ablation, workers=args.workers, resume=args.resume)
             if args.evaluate:
-                evaluate_batch(settings, directory, args.runs)
+                if args.workers == 1:
+                    evaluate_batch(settings, directory, args.runs)
+                else:
+                    evaluate_batch(settings, directory, args.runs, workers=args.workers)
             print(directory)
+        elif args.command == "forecast":
+            from finmas.forecast import run_forecast
+            print(run_forecast(settings, args.mode, args.runs))
         elif args.command == "eval":
-            print(evaluate_batch(settings, args.batch, args.runs, force=args.force))
+            print(evaluate_batch(settings, args.batch, args.runs, force=args.force, candidate=args.first_candidate, retry_missing=args.retry_missing,
+                                 workers=args.workers, verified_only=args.verified_only))
     except (ConfigError, ValueError, OSError) as error:
         parser.error(str(error))
 

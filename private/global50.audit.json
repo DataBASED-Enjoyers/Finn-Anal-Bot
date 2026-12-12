@@ -1,0 +1,1591 @@
+{
+  "created_at": "2026-12-10T14:41:02.228789+00:00",
+  "cases": {
+    "fsc_t2_simple_historical_lookup_507": {
+      "id": "fsc_t2_simple_historical_lookup_507",
+      "source_id": "(T2)Simple_Historical_Lookup_507",
+      "status": "verified_public_source",
+      "method": "World Development Indicators: use the observation's reference year and specified rounding.",
+      "checks": [
+        {
+          "target": "answer",
+          "value": 2.9,
+          "unit": "percent",
+          "absolute_tolerance": 0.056
+        }
+      ],
+      "sources": [
+        "https://api.worldbank.org/v2/country/USA/indicator/NY.GDP.MKTP.KD.ZG?date=2015&format=json"
+      ],
+      "captured_source_versions": 12
+    },
+    "fsc_t2_simple_historical_lookup_513": {
+      "id": "fsc_t2_simple_historical_lookup_513",
+      "source_id": "(T2)Simple_Historical_Lookup_513",
+      "status": "verified_public_source",
+      "method": "World Development Indicators: use the observation's reference year and specified rounding.",
+      "checks": [
+        {
+          "target": "answer",
+          "value": 6.6,
+          "unit": "percent",
+          "absolute_tolerance": 0.055
+        }
+      ],
+      "sources": [
+        "https://api.worldbank.org/v2/country/AUS/indicator/FP.CPI.TOTL.ZG?date=2022&format=json"
+      ],
+      "captured_source_versions": 12
+    },
+    "fsc_t2_simple_historical_lookup_516": {
+      "id": "fsc_t2_simple_historical_lookup_516",
+      "source_id": "(T2)Simple_Historical_Lookup_516",
+      "status": "verified_public_source",
+      "method": "World Development Indicators: use the observation's reference year and specified rounding.",
+      "checks": [
+        {
+          "target": "answer",
+          "value": 3,
+          "unit": "percent",
+          "absolute_tolerance": 0.501
+        }
+      ],
+      "sources": [
+        "https://api.worldbank.org/v2/country/ISL/indicator/BX.GSR.INSF.ZS?date=2022&format=json"
+      ],
+      "captured_source_versions": 10
+    },
+    "fsc_t2_simple_historical_lookup_501": {
+      "id": "fsc_t2_simple_historical_lookup_501",
+      "source_id": "(T2)Simple_Historical_Lookup_501",
+      "status": "verified_public_source",
+      "method": "Federal Reserve H.8 July 18, 2025 vintage: December 2024 monthly seasonally adjusted Bank credit, not total assets.",
+      "checks": [
+        {
+          "target": "answer",
+          "value": 17956,
+          "unit": "USD billion",
+          "absolute_tolerance": 0.51
+        }
+      ],
+      "sources": [
+        "https://www.federalreserve.gov/releases/h8/20250718/"
+      ],
+      "captured_source_versions": 12
+    },
+    "fsc_t2_simple_historical_lookup_543": {
+      "id": "fsc_t2_simple_historical_lookup_543",
+      "source_id": "(T2)Simple_Historical_Lookup_543",
+      "status": "verified_public_source",
+      "method": "First annual 10-K for the fiscal year end; US GAAP Company Facts in USD divided by 1,000.",
+      "checks": [
+        {
+          "target": "answer",
+          "value": 369372.0,
+          "unit": "USD thousand",
+          "absolute_tolerance": 0.501
+        }
+      ],
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000799288.json",
+        "https://www.sec.gov/Archives/edgar/data/799288/000156459021015555/le-10k_20210129.htm"
+      ],
+      "captured_source_versions": 13
+    },
+    "fsc_t2_simple_historical_lookup_549": {
+      "id": "fsc_t2_simple_historical_lookup_549",
+      "source_id": "(T2)Simple_Historical_Lookup_549",
+      "status": "verified_public_source",
+      "method": "First annual 10-K for the fiscal year end; US GAAP Company Facts in USD divided by 1,000.",
+      "checks": [
+        {
+          "target": "answer",
+          "value": 3933.0,
+          "unit": "USD thousand",
+          "absolute_tolerance": 0.501
+        }
+      ],
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0001093691.json",
+        "https://www.sec.gov/edgar/browse/?CIK=1093691"
+      ],
+      "captured_source_versions": 10
+    },
+    "fsc_t2_simple_historical_lookup_558": {
+      "id": "fsc_t2_simple_historical_lookup_558",
+      "source_id": "(T2)Simple_Historical_Lookup_558",
+      "status": "verified_public_source",
+      "method": "First annual 10-K for the fiscal year end; US GAAP Company Facts in USD divided by 1,000.",
+      "checks": [
+        {
+          "target": "answer",
+          "value": 477255.0,
+          "unit": "USD thousand",
+          "absolute_tolerance": 0.501
+        }
+      ],
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0001647639.json",
+        "https://www.sec.gov/Archives/edgar/data/1647639/000164763921000004/upstrtholdingsinc202010-k.htm"
+      ],
+      "captured_source_versions": 8
+    },
+    "fsc_t2_simple_historical_lookup_521": {
+      "id": "fsc_t2_simple_historical_lookup_521",
+      "source_id": "(T2)Simple_Historical_Lookup_521",
+      "status": "provisional_precision",
+      "method": "OECD August 2024 release, table 4, calendar Q4 2023, G20 aggregate, USD billions, seasonally adjusted. Public release shows one decimal. Retain the requested vintage and qualify precision.",
+      "checks": [],
+      "sources": [
+        "https://www.oecd.org/content/dam/oecd/en/data/insights/statistical-releases/2024/8/International-trade-statistics-Q2-2024.pdf"
+      ],
+      "notes": "Upstream two-decimal value is 1560.62. Available vintage matches to one decimal.",
+      "captured_source_versions": 10,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://www.oecd.org/content/dam/oecd/en/data/insights/statistical-releases/2024/8/International-trade-statistics-Q2-2024.pdf",
+          "capture_type": "curated_primary_facts"
+        },
+        {
+          "url": "http://www.finmarket.ru/news/6127544",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.finmarket.ru/news/6127544",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.lemoci.com/commerce-international-ralentissement-des-echanges-de-marchandises-du-g20-fin-2023/",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t2_simple_historical_lookup_527": {
+      "id": "fsc_t2_simple_historical_lookup_527",
+      "source_id": "(T2)Simple_Historical_Lookup_527",
+      "status": "quarantined_nni_definition",
+      "method": "WDI adjusted NNI in constant 2015 USD rebased to 2020 gives 65.95. The source of the differently specified upstream 64.65 has yet to be reconstructed.",
+      "checks": [],
+      "sources": [
+        "https://api.worldbank.org/v2/country/ZAF/indicator/NY.ADJ.NNTY.KD?date=2002:2020&format=json",
+        "https://www.oecd.org/en/data/indicators/net-national-income.html"
+      ],
+      "captured_source_versions": 10,
+      "candidate_files_for_recheck": [
+        {
+          "url": "http://data.un.org/Data.aspx?q=south+africa&d=SNAAMA&f=grID%3A103%3BcurrID%3AUSD%3BpcFlag%3A0%3BcrID%3A710",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://historysaid.com/south-africa/gni-per-capita/average",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://historysaid.com/south-africa/gni-per-capita/lowest/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://in.marketscreener.com/quote/stock/BRIMSTONE-INVESTMENT-CORP-1413358/quotes/",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t2_simple_historical_lookup_604": {
+      "id": "fsc_t2_simple_historical_lookup_604",
+      "source_id": "(T2)Simple_Historical_Lookup_604",
+      "status": "pending_primary_natural_gas_balance",
+      "method": "IEA country profile is available. Verify source vintage, balance item Total energy supply and unit TJ in supporting file.",
+      "checks": [],
+      "sources": [
+        "https://www.iea.org/countries/egypt/natural-gas"
+      ],
+      "captured_source_versions": 11,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://attaqa.net/2024/02/20/%D8%A5%D9%86%D8%AA%D8%A7%D8%AC-%D9%85%D8%B5%D8%B1-%D9%85%D9%86-%D8%A7%D9%84%D8%BA%D8%A7%D8%B2-%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%B9%D9%8A-%D9%81%D9%8A-2023-%D9%8A%D9%81%D9%82%D8%AF-7-7-%D9%85%D9%84/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://deluair.com/consultancy/insights/egypt-eastern-med-gas-2026",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://enterpriseam.com/infrastructure/2026/06/02/why-egypts-gas-sector-is-leaning-heavily-on-lng-imports/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://tadamsanews.dz/%d8%a7%d9%84%d8%ac%d8%b2%d8%a7%d8%a6%d8%b1-%d8%aa%d8%aa%d8%b5%d8%af%d9%91%d8%b1-%d9%82%d8%a7%d8%a6%d9%85%d8%a9-%d8%a3%d9%83%d8%a8%d8%b1-5-%d8%af%d9%88%d9%84-%d8%a3%d9%81%d8%b1%d9%8a%d9%82%d9%8a%d8%a9/",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_046": {
+      "id": "fsc_t3_complex_historical_investigation_046",
+      "source_id": "(T3)Complex_Historical_Investigation_046",
+      "status": "verified_public_source",
+      "method": "Daily close returns from 1 to 2 February 2023. Fed decision on the previous day, implementation effective Feb 2.",
+      "checks": [
+        {
+          "target": "BAC",
+          "value": 0.58,
+          "unit": "percent",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "WFC",
+          "value": -0.21,
+          "unit": "percent",
+          "absolute_tolerance": 0.011
+        }
+      ],
+      "sources": [
+        "https://www.federalreserve.gov/newsevents/pressreleases/monetary20230201a1.htm",
+        "https://query1.finance.yahoo.com/v8/finance/chart/BAC?interval=1d&period1=1675209600&period2=1675468800",
+        "https://query1.finance.yahoo.com/v8/finance/chart/WFC?interval=1d&period1=1675209600&period2=1675468800"
+      ],
+      "captured_source_versions": 17
+    },
+    "fsc_t3_complex_historical_investigation_047": {
+      "id": "fsc_t3_complex_historical_investigation_047",
+      "source_id": "(T3)Complex_Historical_Investigation_047",
+      "status": "verified_public_source",
+      "method": "Restore pre-split Friday close by multiplying the vendor split-adjusted observation by 4. Monday opening reported on its contemporaneous post-split basis.",
+      "checks": [
+        {
+          "target": "opening_minus_previous_close",
+          "value": -371.65,
+          "unit": "USD",
+          "absolute_tolerance": 0.011
+        },
+        {
+          "target": "new_shares_per_old_share",
+          "value": 4,
+          "unit": "ratio",
+          "absolute_tolerance": 0
+        }
+      ],
+      "sources": [
+        "https://investor.apple.com/investor-relations/faq/default.aspx",
+        "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?interval=1d&period1=1598572800&period2=1599004800"
+      ],
+      "captured_source_versions": 11
+    },
+    "fsc_t3_complex_historical_investigation_211": {
+      "id": "fsc_t3_complex_historical_investigation_211",
+      "source_id": "(T3)Complex_Historical_Investigation_211",
+      "status": "verified_with_explicit_convention",
+      "method": "Excluding the announcement day for counting sessions, compare the 10th following session close against announcement-day close. Note ambiguity if the period is defined inclusive of only post-announcement closes.",
+      "checks": [
+        {
+          "target": "pct_change",
+          "value": 4.47,
+          "unit": "percent",
+          "absolute_tolerance": 0.02
+        }
+      ],
+      "sources": [
+        "https://nvidianews.nvidia.com/news/nvidia-supercharges-hopper-the-worlds-leading-ai-computing-platform",
+        "https://query1.finance.yahoo.com/v8/finance/chart/AMD?interval=1d&period1=1699833600&period2=1701302400"
+      ],
+      "captured_source_versions": 13
+    },
+    "fsc_t3_complex_historical_investigation_229": {
+      "id": "fsc_t3_complex_historical_investigation_229",
+      "source_id": "(T3)Complex_Historical_Investigation_229",
+      "status": "verified_public_source",
+      "method": "Take the maximum regular-session daily high over the first ten sessions after election day.",
+      "checks": [
+        {
+          "target": "max_high",
+          "value": 358.64,
+          "unit": "USD",
+          "absolute_tolerance": 0.011
+        }
+      ],
+      "sources": [
+        "https://query1.finance.yahoo.com/v8/finance/chart/TSLA?interval=1d&period1=1730764800&period2=1732233600"
+      ],
+      "captured_source_versions": 10
+    },
+    "fsc_t3_complex_historical_investigation_233": {
+      "id": "fsc_t3_complex_historical_investigation_233",
+      "source_id": "(T3)Complex_Historical_Investigation_233",
+      "status": "verified_public_source",
+      "method": "Count daily share volumes strictly below 80 million and above 120 million. Final holdings = initial holdings + 10000 × (buy-day count − sell-day count).",
+      "checks": [
+        {
+          "target": "ending_shares",
+          "value": 70000,
+          "unit": "shares",
+          "absolute_tolerance": 0
+        }
+      ],
+      "sources": [
+        "https://query1.finance.yahoo.com/v8/finance/chart/TSLA?interval=1d&period1=1743465600&period2=1746144000"
+      ],
+      "captured_source_versions": 9
+    },
+    "fsc_t3_complex_historical_investigation_023": {
+      "id": "fsc_t3_complex_historical_investigation_023",
+      "source_id": "(T3)Complex_Historical_Investigation_023",
+      "status": "verified_public_source",
+      "method": "Evaluate monthly close-to-close percentage returns; December 2009 row supplies January 2010 base. Largest is April 2020.",
+      "checks": [
+        {
+          "target": "pct",
+          "value": 12.68,
+          "unit": "percent",
+          "absolute_tolerance": 0.1
+        }
+      ],
+      "sources": [
+        "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&period1=1261872000&period2=1746057600"
+      ],
+      "captured_source_versions": 11
+    },
+    "fsc_t3_complex_historical_investigation_227": {
+      "id": "fsc_t3_complex_historical_investigation_227",
+      "source_id": "(T3)Complex_Historical_Investigation_227",
+      "status": "verified_public_source",
+      "method": "Close-based high-water mark and subsequent close within the window. Peak March 29 and trough June 16, 2022.",
+      "checks": [
+        {
+          "target": "drawdown",
+          "value": 20.83,
+          "unit": "percent",
+          "absolute_tolerance": 0.02
+        }
+      ],
+      "sources": [
+        "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&period1=1261872000&period2=1746057600&view=2022-drawdown",
+        "https://www.federalreserve.gov/newsevents/pressreleases/monetary20220316a.htm"
+      ],
+      "captured_source_versions": 12
+    },
+    "fsc_t3_complex_historical_investigation_060": {
+      "id": "fsc_t3_complex_historical_investigation_060",
+      "source_id": "(T3)Complex_Historical_Investigation_060",
+      "status": "verified_with_explicit_convention",
+      "method": "Daily closing peak April 8, 2025. Use ten following trading sessions. Intraday high was higher on August 5, 2024 and is a separate defensible interpretation of peak.",
+      "checks": [
+        {
+          "target": "ten_sessions_decline_close_basis",
+          "value": 45.63,
+          "unit": "percent",
+          "absolute_tolerance": 0.025
+        }
+      ],
+      "sources": [
+        "https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?interval=1d&period1=1709856000&period2=1747440000"
+      ],
+      "captured_source_versions": 8
+    },
+    "fsc_t3_complex_historical_investigation_050": {
+      "id": "fsc_t3_complex_historical_investigation_050",
+      "source_id": "(T3)Complex_Historical_Investigation_050",
+      "status": "quarantined_rolling_convention",
+      "method": "Yahoo closes, intersection of trading dates; mean 20-day rolling SD is about 251.79 points using sample SD and 245.41 with population SD, after warm-up. Neither reproduces upstream 253.97.",
+      "checks": [],
+      "sources": [
+        "https://query1.finance.yahoo.com/v8/finance/chart/%5EIXIC?interval=1d&period1=1598918400&period2=1746835200",
+        "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?interval=1d&period1=1261872000&period2=1746057600"
+      ],
+      "captured_source_versions": 13,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://aiolux.com/contrasts/side-by-side?relative_performance=true&scroll=quick_comparison&symbol_arr=IXIC%2CSPX&time_span=6m",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://aiolux.com/contrasts/side-by-side?scroll=quick_comparison&symbol_arr=ONEQ%2CSPX&tab_name=performance&time_span=2y",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://huggingface.co/datasets/ML-Owl/faang-engineered-time-series-features-2013-2025/blob/main/README.md",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://oioption.com/insights/us-equity-options-daily-structure-2026-10-20",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_221": {
+      "id": "fsc_t3_complex_historical_investigation_221",
+      "source_id": "(T3)Complex_Historical_Investigation_221",
+      "status": "verified_public_source",
+      "method": "Oracle year end May 31; first Form 10-K US GAAP Assets per year, growth on prior year in the same series.",
+      "checks": [
+        {
+          "target": "2020",
+          "value": 6.19,
+          "unit": "percent",
+          "absolute_tolerance": 0.02
+        },
+        {
+          "target": "2021",
+          "value": 13.57,
+          "unit": "percent",
+          "absolute_tolerance": 0.02
+        },
+        {
+          "target": "2022",
+          "value": -16.64,
+          "unit": "percent",
+          "absolute_tolerance": 0.02
+        },
+        {
+          "target": "2023",
+          "value": 22.95,
+          "unit": "percent",
+          "absolute_tolerance": 0.02
+        }
+      ],
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0001341439.json"
+      ],
+      "captured_source_versions": 12
+    },
+    "fsc_t3_complex_historical_investigation_226": {
+      "id": "fsc_t3_complex_historical_investigation_226",
+      "source_id": "(T3)Complex_Historical_Investigation_226",
+      "status": "quarantined_listing_not_ipo",
+      "method": "Upstream list includes a merger successor and an existing issuer admission. Nasdaq new listing and IPO require separate eligibility rules. Define the historical universe before grading.",
+      "checks": [],
+      "sources": [
+        "https://ir.wbd.com/news-and-events/financial-news/financial-news-details/2022/Combination-of-Discovery-and-WarnerMedia-Creates-Warner-Bros.-Discovery-Global-Leader-in-Entertainment-and-Streaming/default.aspx",
+        "https://www.ferrovial.com/en-us/"
+      ],
+      "captured_source_versions": 11,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://en.m.wikipedia.org/wiki/List_of_largest_corporations",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://en.wikipedia.org/wiki/List_of_public_corporations_by_market_capitalization?source=post_page---------------------------",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://finance.yahoo.com/markets/stocks/articles/1-chart-shows-why-not-030259535.html",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://kursinfo.bankaustria.at/IBT-BA-HP/stock/news.html?idNotation=277381&offset=4&codeArticle=38a320d09b1e7ea0&formSent=1&flowToken=1515029615836",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_210": {
+      "id": "fsc_t3_complex_historical_investigation_210",
+      "source_id": "(T3)Complex_Historical_Investigation_210",
+      "status": "pending_historical_universe",
+      "method": "GEV began trading April 2, 2024. Use a defined policy for partial-year listings and point-in-time S&P 500 membership; preserve the original prompt.",
+      "checks": [],
+      "sources": [
+        "https://www.gevernova.com/news/articles/ge-vernova-completes-spin"
+      ],
+      "captured_source_versions": 10,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://4g.stockstar.com/detail/IG2025010100004744",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://chartrow.com/sp500/stock-performance",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://guba.sina.com.cn/?s=thread&tid=15483&bid=25466",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.163.com/dy/article/KI74036F05568W0A.html?spss=dy_author&referFrom=",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_021": {
+      "id": "fsc_t3_complex_historical_investigation_021",
+      "source_id": "(T3)Complex_Historical_Investigation_021",
+      "status": "quarantined_multiple_share_classes",
+      "method": "Upstream reports GOOG and GOOGL separately, while prompt asks for companies and combined capitalization across classes. Needs issuer-level historical class shares and correct currency.",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 10,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://hdfcsky.com/sky-learn/global-investing/what-is-the-nasdaq-composite",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://kabu.com/kabuyomu/beginner/1045.html",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://money.usnews.com/investing/term/nasdaq-composite-index",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://simplywall.st/stocks/us/market-cap-large?page=187",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_005": {
+      "id": "fsc_t3_complex_historical_investigation_005",
+      "source_id": "(T3)Complex_Historical_Investigation_005",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 15,
+      "candidate_files_for_recheck": [
+        {
+          "url": "http://mp.weixin.qq.com/s?__biz=MTc3MDQyMjAyMA==&mid=2650086828&idx=1&sn=29701723f66ca15b3114d0a447ee6e8a",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "http://www.163.com/dy/article/GFOFFH0K0512D3VJ.html",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://au.finance.yahoo.com/quote/%5EKS11/history/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://baijiahao.baidu.com/s?id=1689044726021791046",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_006": {
+      "id": "fsc_t3_complex_historical_investigation_006",
+      "source_id": "(T3)Complex_Historical_Investigation_006",
+      "status": "quarantined_graduation_and_price_precision",
+      "checks": [],
+      "sources": [
+        "https://people.csail.mit.edu/kaiming/",
+        "https://finance.yahoo.com/quote/MSFT/history/"
+      ],
+      "captured_source_versions": 10,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://baijiahao.baidu.com/s?id=1773355767390643006",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://finance.yahoo.com/quote/MSFT/history/?frequency=1mo",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://stockanalysis.com/stocks/msft/history/?d=2025-01-08&p=5",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://stockanalysis.com/stocks/msft/history/?e=2023-01-09&p=date&s=2023-01-09",
+          "capture_type": "full_page"
+        }
+      ],
+      "observed": {
+        "2007": {
+          "session_ny": "2007-03-13",
+          "lowest_raw_close_usd": 26.72,
+          "shares": 374251
+        },
+        "2011": {
+          "session_ny": "2011-06-10",
+          "lowest_raw_close_usd": 23.71,
+          "shares": 421763
+        }
+      },
+      "independently_checked_at": "2026-12-10T17:17:03.309118+00:00",
+      "method": "The biography confirms a BS in 2007 and PhD in 2011. Check lowest session closes in both years from the unadjusted-for-dividends chart feed. With the explicit PhD convention and a $23.71 2011 close the answer is 421763 shares, 89 below upstream and outside its 10-share tolerance; no source for the implied $23.705 price was identified."
+    },
+    "fsc_t3_complex_historical_investigation_111": {
+      "id": "fsc_t3_complex_historical_investigation_111",
+      "source_id": "(T3)Complex_Historical_Investigation_111",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 17,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?period1=1609477200&period2=1612155600&interval=1d&events=history",
+          "capture_type": "structured_api"
+        },
+        {
+          "url": "https://query1.finance.yahoo.com/v8/finance/chart/NVDA?period1=1609477200&period2=1612155600&interval=1d&events=history",
+          "capture_type": "structured_api"
+        },
+        {
+          "url": "https://query1.finance.yahoo.com/v8/finance/chart/TSLA?period1=1609477200&period2=1612155600&interval=1d&events=history",
+          "capture_type": "structured_api"
+        },
+        {
+          "url": "http://bianews.com/news/details?id=192388",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_209": {
+      "id": "fsc_t3_complex_historical_investigation_209",
+      "source_id": "(T3)Complex_Historical_Investigation_209",
+      "status": "quarantined_dollar_turnover_definition",
+      "checks": [],
+      "sources": [
+        "https://finance.yahoo.com/quote/GOOGL/history/"
+      ],
+      "captured_source_versions": 14,
+      "candidate_files_for_recheck": [
+        {
+          "url": "http://stock.10jqka.com.cn/usstock/20250425/c667739216.shtml",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://cn.investing.com/news/stock-market-news/article-2778932",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://nypost.com/2025/04/24/business/shares-of-google-parent-alphabet-jump-as-advertising-growth-lifts-revenue-to-over-90b/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.futunn.com/stock/GOOG-US/financial/earnings?security_id=205323",
+          "capture_type": "full_page"
+        }
+      ],
+      "independently_checked_at": "2026-12-10T17:17:03.309118+00:00",
+      "method": "Yahoo daily April 24 session OHLCV confirms 45,894,000 shares; rounded to tens of thousands this is 4589. Exact dollar turnover requires all executed trades on the intended venue/session or the matching value-weighted price. Close times volume is an estimate and gives 7,309,996,320 dollars, not the benchmark 7,341,090,562.",
+      "observed": {
+        "2025_04_24_volume_shares": 45894000,
+        "unadjusted_close_USD": 159.28,
+        "close_times_volume_USD": 7309996320
+      }
+    },
+    "fsc_t3_complex_historical_investigation_212": {
+      "id": "fsc_t3_complex_historical_investigation_212",
+      "source_id": "(T3)Complex_Historical_Investigation_212",
+      "status": "verified_public_source",
+      "checks": [
+        {
+          "target": "range_points",
+          "value": 475,
+          "unit": "index points rounded to nearest integer",
+          "absolute_tolerance": 0.51
+        }
+      ],
+      "sources": [
+        "https://www.federalreserve.gov/newsevents/speech/powell20250307a.htm",
+        "https://query1.finance.yahoo.com/v8/finance/chart/%5EIXIC?interval=1d&period1=1598918400&period2=1746835200"
+      ],
+      "method": "Official speech date March 7, 2025 at the forum organized by Chicago Booth in New York. NASDAQ Composite daily intraday high 18,243.58 and low 17,768.59. High minus low is 474.99 points, rounded to 475.",
+      "captured_source_versions": 9
+    },
+    "fsc_t3_complex_historical_investigation_220": {
+      "id": "fsc_t3_complex_historical_investigation_220",
+      "source_id": "(T3)Complex_Historical_Investigation_220",
+      "status": "verified_public_source",
+      "checks": [
+        {
+          "target": "turnover_percent_on_2025_01_24",
+          "value": 0.55,
+          "unit": "percent",
+          "absolute_tolerance": 0.015
+        }
+      ],
+      "sources": [
+        "https://www.justice.gov/usao-wdny/pr/pfizer-agrees-pay-nearly-60-million-resolve-false-claims-allegations-relating-improper",
+        "https://query1.finance.yahoo.com/v8/finance/chart/PFE?interval=1d&period1=1737590400&period2=1738022400",
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000078003.json"
+      ],
+      "captured_source_versions": 8,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://legalbrief.co.za/story/shareholders-bear-brunt-of-massive-graft-fines/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://sa.marketscreener.com/quote/stock/PFIZER-INC-23365019/news/Pfizer-to-Pay-60-Million-in-Kickback-False-Claims-Settlement-48867586/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.justice.gov/civil/civil-division-press-room?component%5B431%5D=431&f%5B0%5D=facet_content_type%3Apress_release&f%5B1%5D=facet_dates%3A2025&f%5B2%5D=facet_dates%3A2025-01&f%5B3%5D=facet_topics%3A3936&f%5B4%5D=facet_topics%3A54326&no_redirect=true",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.justice.gov/civil/civil-division-press-room?f%5B0%5D=facet_content_type%3Apress_release&f%5B1%5D=facet_dates%3A2025&f%5B2%5D=facet_topics%3A54326&page=2",
+          "capture_type": "full_page"
+        }
+      ],
+      "method": "Anchor the date to the DOJ announcement. Use the January 24 New York session volume divided by the last publicly reported common shares outstanding on the date, multiply by 100. The later annual filing yields the same two-decimal result.",
+      "independently_checked_at": "2026-12-10T16:59:14.800317+00:00",
+      "observed": {
+        "jan_24_session_volume": 31300200,
+        "last_reported_shares": 5666990035,
+        "unrounded_turnover_percent": 0.552325
+      },
+      "new_audit_source_versions": 3
+    },
+    "fsc_t3_complex_historical_investigation_017": {
+      "id": "fsc_t3_complex_historical_investigation_017",
+      "source_id": "(T3)Complex_Historical_Investigation_017",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 11,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://in.tradingview.com/script/5u1jCsDU-Streak-Forward-Returns/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://m.economictimes.com/markets/cryptocurrency/crypto-news/top-10-investment-alternatives-that-outperformed-crypto-since-2020-check-list/slideshow/133622955.cms",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://stocksharp.com/es/topic/11471/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://stocksharp.com/topic/11470/piramiding-v-treidinge/",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_024": {
+      "id": "fsc_t3_complex_historical_investigation_024",
+      "source_id": "(T3)Complex_Historical_Investigation_024",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 13,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://investinglive.com/technical-analysis/gold-tumbles-on-lower-geopolitical-risk-where-is-the-risk-now-what-are-the-targets-20241125/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://thegoldforecast.com/gold/2024/gold-prices-plummet-amid-economic-shifts-and-pbc-announcement",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://uk.m.netdania.com/news/Gold%20prices%20plummet%20amid%20economic%20shifts%2c%20and%20PBC%20announcement%20%7C%20Kitco%20News/Buzz%20FX/%7Bna%3a[%7Bt%3a[%22BUZZ_FX_GF%22]%7D]%2chf%3a0%7D/tcnews/9f9f5950f7da77d569147df954332f83c2d3bbea%40%7B%22Syms%22%3a[]%2c%22Inf%22%3a%7B%22PBL%22%3a%22Kitco%22%7D%7D/1717806374",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.cei.cn//defaultsite/s/article/2024/08/06/4b4ff607-90387d3c-0191-268d8ab7-3da1_2024.html?referCode=fnywhj&columnId=4028c7ca-39905444-0139-90672709-027f",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_110": {
+      "id": "fsc_t3_complex_historical_investigation_110",
+      "source_id": "(T3)Complex_Historical_Investigation_110",
+      "status": "quarantined_quote_currency_and_order",
+      "checks": [],
+      "sources": [
+        "https://data.binance.vision/data/spot/monthly/klines/ETHUSDT/1d/ETHUSDT-1d-2025-01.zip",
+        "https://data.binance.vision/data/spot/monthly/klines/ETHUSDT/1d/ETHUSDT-1d-2025-02.zip",
+        "https://data.binance.vision/data/spot/monthly/klines/ETHUSDT/1d/ETHUSDT-1d-2025-03.zip",
+        "https://data.binance.vision/data/spot/monthly/klines/ETHUSDT/1d/ETHUSDT-1d-2025-04.zip"
+      ],
+      "captured_source_versions": 12,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://www.htx.com.ht/price/btc/history/?start=1734307200000&end=1765843200000&period=1mon&pageNo=1",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.htx.com/price/eth/history/?start=1732838400000&end=1764374400000&period=1mon&pageNo=1",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.htx.com/price/eth/history/?start=1732924800000&end=1764460800000&period=1mon&pageNo=1",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.htx.com/zh-tc/price/btc/history/?start=1733184000000&end=1764720000000&period=1mon&pageNo=1",
+          "capture_type": "full_page"
+        }
+      ],
+      "method": "Binance Vision spot ETHUSDT was independently computed in UTC using 100*(close/open-1). A table ordered by increasing absolute return differs from the order printed in the upstream reference; the spot market supplied here quotes USDT. Request or identify the source for exact USD prices before using this case in a comparison with strict tolerances.",
+      "independently_checked_at": "2026-12-10T16:59:14.800317+00:00",
+      "observed": {
+        "ETHUSDT_absolute_return_asc": [
+          [
+            "2025-02-24",
+            -10.8586,
+            "2819.70000000",
+            "2513.52000000"
+          ],
+          [
+            "2025-04-22",
+            11.18596,
+            "1579.57000000",
+            "1756.26000000"
+          ],
+          [
+            "2025-04-06",
+            -12.47273,
+            "1806.02000000",
+            "1580.76000000"
+          ],
+          [
+            "2025-04-09",
+            13.30926,
+            "1473.41000000",
+            "1669.51000000"
+          ],
+          [
+            "2025-03-02",
+            13.56138,
+            "2217.40000000",
+            "2518.11000000"
+          ],
+          [
+            "2025-03-03",
+            -14.65816,
+            "2518.12000000",
+            "2149.01000000"
+          ]
+        ]
+      },
+      "notes": "All six dates match upstream. The largest absolute numeric discrepancy is approximately 0.10 percentage points on 2025-02-24, -10.86% vs -10.96%.",
+      "new_audit_source_versions": 4
+    },
+    "fsc_t3_complex_historical_investigation_202": {
+      "id": "fsc_t3_complex_historical_investigation_202",
+      "source_id": "(T3)Complex_Historical_Investigation_202",
+      "status": "verified_public_source",
+      "checks": [],
+      "sources": [
+        "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/historical/jgbcme_all.csv"
+      ],
+      "captured_source_versions": 11,
+      "candidate_files_for_recheck": [
+        {
+          "url": "http://mp.weixin.qq.com/s?__biz=MzA3MTA1OTA0Nw==&mid=2247525273&idx=3&sn=8e5b4213704acab8f844a498e9490e50",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "http://mp.weixin.qq.com/s?__biz=MzI3ODAyODI0Ng==&mid=2649534785&idx=1&sn=b045cb35a37ba554f8b8e4ca3f17552b",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://apify.com/mrdoe/japan-jgb-yields-panel/api/mcp",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://cn.finlogix.com/calendar/jp/2-year-jgb-auction?tz=UTC",
+          "capture_type": "full_page"
+        }
+      ],
+      "method": "Japan Ministry of Finance historical JGB curve, column 1Y. Average observed business-day yields within calendar quarters with equal daily weights; omit missing values.",
+      "independently_checked_at": "2026-12-10T16:59:14.800317+00:00",
+      "observed": {
+        "quarter_to_daily_count_and_avg_pct": {
+          "1": [
+            58,
+            0.0012586206896551717
+          ],
+          "2": [
+            62,
+            0.13191935483870967
+          ],
+          "3": [
+            62,
+            0.20588709677419356
+          ],
+          "4": [
+            63,
+            0.36693650793650795
+          ]
+        }
+      },
+      "new_audit_source_versions": 1
+    },
+    "fsc_t3_complex_historical_investigation_225": {
+      "id": "fsc_t3_complex_historical_investigation_225",
+      "source_id": "(T3)Complex_Historical_Investigation_225",
+      "status": "verified_with_explicit_convention",
+      "checks": [],
+      "sources": [
+        "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=2022-12-31T00%3A00%3A00Z&end=2023-08-01T00%3A00%3A00Z",
+        "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=2023-08-01T00%3A00%3A00Z&end=2024-03-01T00%3A00%3A00Z",
+        "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=2024-03-01T00%3A00%3A00Z&end=2024-10-01T00%3A00%3A00Z",
+        "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=2024-10-01T00%3A00%3A00Z&end=2025-05-21T00%3A00%3A00Z"
+      ],
+      "captured_source_versions": 9,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://finance.yahoo.com/quote/BTC-USD/history/?filter=history&frequency=1mo&includeAdjustedClose=true&interval=1mo&period1=1617235200&period2=1743379200&utm_source=chatgpt.com&guccounter=1",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://finance.yahoo.com/quote/BTC-USD/history/?guccounter=1&guce_referrer=aHR0cHM6Ly93d3cuZ29vZ2xlLmNvbS8&guce_referrer_sig=AQAAACG3c2G_v27IaSZISjSBF1Z5ZAYgW4fPl9S6dO4mPs48RwvfRFlKR4sYoHvhThqIoNu_qUJ7JXuXXMx-ORGfiM6wJX59-QM9cVh-j946lvf-7oaO-WgQ2tAk32g1BKkwqTqKBJUjACj4tawkdykA0NW1jSQL2k4lbvmfpAi7CyDI&period1=1410912000&period2=1726826668&frequency=1mo",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://uk.investing.com/crypto/bitcoin/btc-usdt-historical-data",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.htx.co.zw/zh-cn/price/btc/history/?start=1758499200000&end=1790035200000&period=1mon&pageNo=1",
+          "capture_type": "full_page"
+        }
+      ],
+      "independently_checked_at": "2026-12-10T17:17:03.309118+00:00",
+      "method": "Use BTC/USD spot UTC daily closes from Coinbase Exchange. Require five up days, comparing each day to its preceding close, and measure cumulative return from the prior close to the fifth close. The prior close is a baseline; the five up dates are the answer. Check all overlapping windows.",
+      "observed": {
+        "days_inclusive_with_baseline": 872,
+        "events": [
+          {
+            "base": [
+              "2023-01-09",
+              17177.98
+            ],
+            "increasing_days": [
+              [
+                "2023-01-10",
+                17443.5
+              ],
+              [
+                "2023-01-11",
+                17944.27
+              ],
+              [
+                "2023-01-12",
+                18847.75
+              ],
+              [
+                "2023-01-13",
+                19934.88
+              ],
+              [
+                "2023-01-14",
+                20957.02
+              ]
+            ],
+            "cumulative_return_pct": 21.999327
+          },
+          {
+            "base": [
+              "2024-02-23",
+              50747.05
+            ],
+            "increasing_days": [
+              [
+                "2024-02-24",
+                51570.65
+              ],
+              [
+                "2024-02-25",
+                51731
+              ],
+              [
+                "2024-02-26",
+                54533.48
+              ],
+              [
+                "2024-02-27",
+                57077.07
+              ],
+              [
+                "2024-02-28",
+                62518.9
+              ]
+            ],
+            "cumulative_return_pct": 23.197112
+          }
+        ]
+      },
+      "reviewed_reference_answer": "Two five-increase windows, inclusive: January 10–14, 2023 and February 24–28, 2024. On Coinbase BTC/USD UTC close the gains from the immediately preceding close are about 22.00% and 23.20% respectively."
+    },
+    "fsc_t3_complex_historical_investigation_015": {
+      "id": "fsc_t3_complex_historical_investigation_015",
+      "source_id": "(T3)Complex_Historical_Investigation_015",
+      "status": "verified_public_source",
+      "checks": [
+        {
+          "target": "China_male_births_per_100_female_births",
+          "value": 110.8,
+          "unit": "boys per 100 girls",
+          "absolute_tolerance": 0.1001
+        }
+      ],
+      "sources": [
+        "https://nationsinquiry.com/datasets/sex-ratio-at-birth/2023",
+        "https://population.un.org/wpp/"
+      ],
+      "captured_source_versions": 9,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://1in8bgame.com/country-gacha",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://babiesmap.com/answers/which-country-has-the-most-babies",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://bizlib247.wordpress.com/2015/07/08/historical-stock-prices/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://de.wikipedia.org/wiki/Liste_der_L%c3%a4nder_nach_Geburtenzahl",
+          "capture_type": "full_page"
+        }
+      ],
+      "method": "Use the explicit sex-ratio-at-birth indicator from the UN WPP 2024 demographic indicators release. Do not substitute the sex ratio of the age-zero population, which is a different indicator in another derived table.",
+      "independently_checked_at": "2026-12-10T16:59:14.800317+00:00",
+      "observed": {
+        "CHN": 110.8,
+        "CAN": 105.5,
+        "USA": 104.9
+      },
+      "notes": "The https://ourworldindata.org/grapher/sex-ratio-at-birth metadata labels its underlying selected column Sex ratio – Sex: all – Age: 0 – Variant: estimates. Its 2023 numbers are {'CAN': 105.25542, 'CHN': 110.63025, 'USA': 104.7463}. This second table is useful for identifying a denominator/indicator trap.",
+      "new_audit_source_versions": 2
+    },
+    "fsc_t3_complex_historical_investigation_199": {
+      "id": "fsc_t3_complex_historical_investigation_199",
+      "source_id": "(T3)Complex_Historical_Investigation_199",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 14,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://econpapers.repec.org/article/saevision/v_3a29_3ay_3a2025_3ai_3a4_3ap_3a465-477.htm",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12487207/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8898667/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.cdc.gov/nchs/nvss/vsrr/COVID19/index.htm",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_201": {
+      "id": "fsc_t3_complex_historical_investigation_201",
+      "source_id": "(T3)Complex_Historical_Investigation_201",
+      "status": "quarantined_investment_series_vintage",
+      "checks": [],
+      "sources": [
+        "https://fred.stlouisfed.org/data/FPIA",
+        "https://fred.stlouisfed.org/data/W172RC1A027NBEA"
+      ],
+      "captured_source_versions": 10,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://app.indexbox.io/indicators/symbol/gross-fixed-capital-formation-volume-percent-change-on-a-year-earlier-quarterly-united-states/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://apps.bea.gov/scb/issues/2024/10-october/1024-nea-annual-update.htm?_gl=1*1o39k2o*_ga*MTMwOTY0MDA1LjE3MjY3NTg4OTQ.*_ga_J4698JNNFT*MTczNzk4OTYyOS4xOS4xLjE3Mzc5ODk3MzMuMjAuMC4w",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://apps.bea.gov/scb/issues/2025/11-november/1125-nea-annual-update.htm",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://fred.stlouisfed.org/data/OB000330Q",
+          "capture_type": "full_page"
+        }
+      ],
+      "method": "The prompt does not specify private vs all fixed investment, nominal vs real, or a BEA vintage. Latest FRED FPIA is current-dollar gross private fixed investment and gives 6.88%. Seek the release vintage that supports 6.51% or freeze a defined, comparison-ready alternative.",
+      "independently_checked_at": "2026-12-10T16:59:14.800317+00:00",
+      "observed": {
+        "latest_FPIA_2022_usd_billions": 4663.949,
+        "latest_FPIA_2023_usd_billions": 4984.79
+      },
+      "notes": "Latest observation values are an audit comparison only. Their revision date relative to the solver cutoff is unverified."
+    },
+    "fsc_t3_complex_historical_investigation_205": {
+      "id": "fsc_t3_complex_historical_investigation_205",
+      "source_id": "(T3)Complex_Historical_Investigation_205",
+      "status": "verified_public_source",
+      "checks": [
+        {
+          "target": "AMD_2022Q3_gross_margin",
+          "value": 42.3,
+          "unit": "percent",
+          "absolute_tolerance": 0.055
+        },
+        {
+          "target": "Intel_2022Q3_gross_margin",
+          "value": 42.61,
+          "unit": "percent",
+          "absolute_tolerance": 0.055
+        }
+      ],
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000002488.json",
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000050863.json"
+      ],
+      "captured_source_versions": 12,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://de.investing.com/equities/adv-micro-device-historical-data?cid=1165931",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://marketcap.ru/stocks/AMD/financial-statements",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://marketinference.com/analysis/r/2025/10/19/AMD/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://th.investing.com/equities/adv-micro-device-historical-data?cid=1165931",
+          "capture_type": "full_page"
+        }
+      ],
+      "method": "Compare all twelve fiscal quarters per company. Divide GAAP gross profit by GAAP revenue in the 10-Q/10-K data. For Q4 reconstruct the standalone quarter as fiscal-year totals less the first nine months. Intel's low was FY2024 Q3 at 15.03%.",
+      "independently_checked_at": "2026-12-10T16:59:14.800317+00:00",
+      "observed": {
+        "AMD_fiscal_trough": "2022Q3",
+        "Intel_fiscal_trough": "2024Q3",
+        "Intel_trough_gross_margin_pct": 15.03312
+      },
+      "new_audit_source_versions": 2
+    },
+    "fsc_t3_complex_historical_investigation_222": {
+      "id": "fsc_t3_complex_historical_investigation_222",
+      "source_id": "(T3)Complex_Historical_Investigation_222",
+      "status": "verified_corrected_reference",
+      "checks": [
+        {
+          "target": "international_share_change_2022",
+          "value": -0.87,
+          "unit": "percentage points",
+          "absolute_tolerance": 0.021
+        },
+        {
+          "target": "international_share_change_2023",
+          "value": -2.06,
+          "unit": "percentage points",
+          "absolute_tolerance": 0.021
+        },
+        {
+          "target": "international_share_change_2024",
+          "value": -2.1,
+          "unit": "percentage points",
+          "absolute_tolerance": 0.021
+        }
+      ],
+      "sources": [
+        "https://www.sec.gov/Archives/edgar/data/200406/000020040624000013/jnj-20231231.htm",
+        "https://www.sec.gov/Archives/edgar/data/200406/000020040625000038/jnj-20241229.htm"
+      ],
+      "captured_source_versions": 12,
+      "candidate_files_for_recheck": [
+        {
+          "url": "http://archive.fast-edgar.com/20261013/AQ2ZM2226222L2Z2222F2C4ZL8QMZ2424Q82/a2026q3exhibit992.htm",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "http://datawrapper.dwcdn.net/k6ukl/1/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://autario.com/apps/bubble-or-not/jnj-stock-price-vs-revenue",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://beta.earningswhispers.com/epsdetails/JNJ",
+          "capture_type": "full_page"
+        }
+      ],
+      "method": "Use continuing operations consistently on both sides of each year-over-year change. The FY2023 10-K restates 2021 and 2022 after Consumer Health was separated. FY2024 10-K confirms the 2022/2023 geographic sales and adds 2024. International share = (worldwide sales minus U.S. sales) / worldwide sales. Use percentage-point changes.",
+      "independently_checked_at": "2026-12-10T16:59:14.800317+00:00",
+      "reviewed_reference_answer": "Using the restated continuing-operations sales in the SEC filings, the international share changes are 2022: -0.87 percentage points, 2023: -2.06 percentage points, 2024: -2.10 percentage points.",
+      "upstream_discrepancy": {
+        "upstream_changes_pp": [
+          -0.88,
+          -3.37,
+          -2.09
+        ],
+        "reason": "The 2023 value does not reproduce using consistently restated continuing operations. FY2024 is at the rounding boundary."
+      },
+      "observed": {
+        "international_revenue_shares_pct": {
+          "2021": 48.387097,
+          "2022": 47.51719,
+          "2023": 45.462018,
+          "2024": 43.366997
+        }
+      },
+      "new_audit_source_versions": 2
+    },
+    "fsc_t3_complex_historical_investigation_223": {
+      "id": "fsc_t3_complex_historical_investigation_223",
+      "source_id": "(T3)Complex_Historical_Investigation_223",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 13,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://research.deepvalues.ai/company/unh/2026-07-16-ar/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://tradersunion.com/pl/currencies/price-history/unh-usd/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://uk.advfn.com/stock-market/TG/UNH/financials/stats-and-ratios",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.boerse.de/renditedreieck/UnitedHealth-Group-Aktie/US91324P1021",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_224": {
+      "id": "fsc_t3_complex_historical_investigation_224",
+      "source_id": "(T3)Complex_Historical_Investigation_224",
+      "status": "verified_public_source",
+      "checks": [
+        {
+          "target": "liability_ratio_gap_2022",
+          "value": 48.35,
+          "unit": "percentage points",
+          "absolute_tolerance": 0.035
+        },
+        {
+          "target": "liability_ratio_gap_2023",
+          "value": 53.45,
+          "unit": "percentage points",
+          "absolute_tolerance": 0.035
+        },
+        {
+          "target": "liability_ratio_gap_2024",
+          "value": 54.07,
+          "unit": "percentage points",
+          "absolute_tolerance": 0.035
+        }
+      ],
+      "sources": [
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0000059478.json",
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0001652044.json"
+      ],
+      "captured_source_versions": 10,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://Markets.Businessinsider.com/stocks/lly-stock",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://m.aastocks.com/tc/usq/analysis/company-fundamental/financial-ratios/?symbol=LLY",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://research.deepvalues.ai/company/intc/start-research/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://stockanalysis.com/stocks/lly/financials/ratios/?p=quarterly",
+          "capture_type": "full_page"
+        }
+      ],
+      "method": "The question asks for the percentage-point gap. Use total liabilities / total assets on consolidated full-year U.S. GAAP balance sheets. For Lilly total liabilities use current plus noncurrent liabilities. Noncontrolling interest belongs in total equity.",
+      "independently_checked_at": "2026-12-10T16:59:14.800317+00:00",
+      "observed": {
+        "ratio_gap_percent_points": [
+          48.3527,
+          53.4508,
+          54.0691
+        ]
+      },
+      "new_audit_source_versions": 2
+    },
+    "fsc_t3_complex_historical_investigation_b029": {
+      "id": "fsc_t3_complex_historical_investigation_b029",
+      "source_id": "(T3)Complex_Historical_Investigation_b029",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 11,
+      "candidate_files_for_recheck": [
+        {
+          "url": "http://mailonglive.com/stationWebsite/w/h?code=MzA3NTA3NDA=&configCode=MTAwMDkwNjk0OQ==&mt=2&mc=24169693&cc=30750740&fp=d&c=1000906455",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "http://mp.weixin.qq.com/s?__biz=MzA3NzEzMDc1MQ==&mid=2650342998&idx=1&sn=14cf4efa6bc2eacf6200abfa8ee9235d",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://cj.sina.com.cn/articles/view/1704103183/65928d0f020064evw?autocallup=no&isfromsina=no",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://finance.eastmoney.com/a/202412313284170729.html",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_b036": {
+      "id": "fsc_t3_complex_historical_investigation_b036",
+      "source_id": "(T3)Complex_Historical_Investigation_b036",
+      "status": "verified_public_source_counterexample",
+      "checks": [],
+      "sources": [
+        "https://guangdong.chinatax.gov.cn/gdsw/lvxx/2025-04/02/content_3987d1182c374bd0bc91cfd33ec72379.shtml",
+        "https://finance.sina.com.cn/jjxw/2025-04-02/doc-inertrwx3730387.shtml",
+        "https://finance.sina.com.cn/jjxw/2025-04-07/doc-ineskazm7541847.shtml",
+        "https://www.chinanews.com/cj/2025/04-08/10395976.shtml"
+      ],
+      "captured_source_versions": 11,
+      "candidate_files_for_recheck": [
+        {
+          "url": "http://en.stockbiz.vn/Stocks/FPT/LookupQuote.aspx?Date=4/24/2025",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://news.fx168news.com/2504/7302422.shtml",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://news.fx168news.com/2504/7308129_wap.shtml",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://news.smm.cn/keywords/%e4%ba%ba%e6%b0%91%e5%b8%81?page=41",
+          "capture_type": "full_page"
+        }
+      ],
+      "method": "Compare consecutive CFETS fixings after normalizing to yuan per unit. The question is universal; a verified mixed-direction date disproves it.",
+      "override": "The upstream answer's maximum claim is contradicted by its own preceding trading-day change.",
+      "counterexample": {
+        "dates": [
+          "2025-04-01",
+          "2025-04-02"
+        ],
+        "rate_order": [
+          "USD/CNY",
+          "EUR/CNY",
+          "HKD/CNY"
+        ],
+        "start": [
+          7.1775,
+          7.7913,
+          0.92257
+        ],
+        "end": [
+          7.1793,
+          7.7826,
+          0.92267
+        ],
+        "changes": [
+          0.0018,
+          -0.0087,
+          0.0001
+        ]
+      }
+    },
+    "fsc_t3_complex_historical_investigation_010": {
+      "id": "fsc_t3_complex_historical_investigation_010",
+      "source_id": "(T3)Complex_Historical_Investigation_010",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 10,
+      "candidate_files_for_recheck": [
+        {
+          "url": "http://www.finnewsnetwork.com.au/amp/NewsItem/470579",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://simplywall.st/stocks/us/market-cap-large?page=22",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://usstock.cngold.org/c/2024-08-14/c9444829.html",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://usstock.cngold.org/c/2024-08-26/c9462714.html",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_203": {
+      "id": "fsc_t3_complex_historical_investigation_203",
+      "source_id": "(T3)Complex_Historical_Investigation_203",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 11,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://br.tradingview.com/script/vdJ3dmy5-Top-40-Best-Performing-Nasdaq-Stocks-with-Advanced-Stats-Screen/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://content-archive.fast-edgar.com/20261009/A8L3822CZ2228JZZ2A2O2ZZZR8RPZE22Z282/s487_htm.xml",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://content.edgar-online.com/ExternalLink/EDGAR/0001731122-25-001281.html?hash=587a8875f52894266cdbc75fc6c4272d6a1ac76f7a09e24f88a40846bb545034&dest=fonar_exhibit-232_htm",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://filings.tools/hood/10-k/2025",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_208": {
+      "id": "fsc_t3_complex_historical_investigation_208",
+      "source_id": "(T3)Complex_Historical_Investigation_208",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 12,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://content-archive.fast-edgar.com/20250127/AKZZ322CK222U2Z2222H22Z9DNHFZ22IA372/q42024earningsrelease.htm",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://content-archive.fast-edgar.com/20251205/AF2HA22CZ22GM2Z2222F2MYJH2WNZZ22A272/pgy-20251205_d2.htm",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://filings.tools/biib/10-k/2024-12-31",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://markets.ft.markitdigital.com/data/announce/detail?dockey=1330-9350058en-17Q163OBL6EJNU5MUFV3I5NI3T",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_217": {
+      "id": "fsc_t3_complex_historical_investigation_217",
+      "source_id": "(T3)Complex_Historical_Investigation_217",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 13,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://de.wikipedia.org/wiki/Nasdaq-100",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://finance.yahoo.com/quote/NVDA/history/?period1=1590969600&period2=1698969600&interval=1d",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://guba.eastmoney.com/news,cjpl,1318406807.html",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://marketsandresearch.td.com/tdwca/Public/Markets/Members/597573?firstRow=0&sortBy=DivYield&sortDir=asc",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_218": {
+      "id": "fsc_t3_complex_historical_investigation_218",
+      "source_id": "(T3)Complex_Historical_Investigation_218",
+      "status": "quarantined_pe_convention_and_universe",
+      "checks": [],
+      "sources": [
+        "https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2025",
+        "https://www.sec.gov/Archives/edgar/data/1666268/000183988225024409/ms8138_424b2-12992.htm"
+      ],
+      "captured_source_versions": 13,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://alphalerts.com/etf/SXRU/constituents",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://scripbox.com/pf/djia/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://trending.thestreet.com/markets/dow-jones-industrial-index-companies-list",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.financecharts.com/etfs/DIA/summary/price-trend-10?__cf_chl_f_tk=m2iqWd5SpYKNbPcMf2VOBormeI44V56P7zlPSQtEKJA-1782766548-1.0.1.1-erwamvM30carkmnm7o8jjY549TRn0f.tdmAvrLKEoj8",
+          "capture_type": "full_page"
+        }
+      ],
+      "independently_checked_at": "2026-12-10T17:17:03.309118+00:00",
+      "method": "Nvidia's March 31 regular-session close is 108.38. Divide by GAAP diluted FY2025 EPS 2.94 to obtain 36.86, outside the 36.37 gold tolerance. Require the EPS convention and point-in-time March 31 universe of qualifying Dow stocks before scoring.",
+      "observed": {
+        "Nvidia_2025_03_31_close_USD": 108.38,
+        "Nvidia_FY2025_diluted_EPS_USD": 2.94,
+        "PE_unadjusted_close_over_GAAP_diluted_EPS": 36.86
+      }
+    },
+    "fsc_t3_complex_historical_investigation_219": {
+      "id": "fsc_t3_complex_historical_investigation_219",
+      "source_id": "(T3)Complex_Historical_Investigation_219",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 9,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://browse.library.kiwix.org/content/wikipedia_zh_all_maxi/%E5%B8%82%E5%80%BC",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://content-archive.fast-edgar.com/20251112/AWZ2LG2CZZ22JZPH22TQ2ZZ2RC8LA72SZ272/index.html",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://content-archive.fast-edgar.com/20251126/AWZZLG2CZZ22JZMZ2ETQ2ZZ2RC8LZ72SZE72/",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.financecharts.com/compare/ASML,META/value/price-to-free-cash-flow",
+          "capture_type": "full_page"
+        }
+      ]
+    },
+    "fsc_t3_complex_historical_investigation_234": {
+      "id": "fsc_t3_complex_historical_investigation_234",
+      "source_id": "(T3)Complex_Historical_Investigation_234",
+      "status": "pending_independent_review",
+      "checks": [],
+      "sources": [],
+      "captured_source_versions": 12,
+      "candidate_files_for_recheck": [
+        {
+          "url": "https://cn.investing.com/news/stock-market-news/article-2500601",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://forbesjapan.com/articles/detail/74073?module=article_related",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://news.futunn.com/hk/post/51192638/annual-review-the-top-ten-soaring-etfs-in-the-us",
+          "capture_type": "full_page"
+        },
+        {
+          "url": "https://www.boursorama.com/bourse/actualites/les-valeurs-de-defense-progressent-apres-le-tir-de-barrage-de-missiles-de-l-iran-sur-israel-eb30570024de52ec835311b362498611",
+          "capture_type": "full_page"
+        }
+      ]
+    }
+  }
+}

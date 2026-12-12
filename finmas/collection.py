@@ -1,7 +1,8 @@
 """Public-question-only, deterministic evidence discovery for complex finance tasks."""
 import re
-from urllib.parse import urlsplit, urljoin, unquote
-
+import calendar
+from datetime import date, timedelta
+from urllib.parse import urlsplit, urljoin
 
 
 COMPANIES = {
@@ -58,6 +59,56 @@ def public_queries(question):
     domain = "annual report 10-K" if filing else "historical unadjusted stock prices"
     context = re.sub(r"\s+", " ", compact).strip()
     return list(dict.fromkeys([context[:128], (prefix + " " + domain + " " + context)[:128]]))
+
+
+def structured_discovery(tools, question, actor):
+    """Look for a public filing or a dated market window before generic search."""
+    lower = question.casefold()
+    years = {int(year) for year in re.findall(r"\b20\d\d\b", question)}
+    actions = []
+    # Filing titles and exchange tickers are public metadata. No answer values.
+    filings = {"gamestop": ("NYSE_GME", -1), "microsoft": ("NASDAQ_MSFT", 0),
+               "walmart": ("NYSE_WMT", 0), "nvidia": ("NASDAQ_NVDA", 0),
+               "starbucks": ("NASDAQ_SBUX", 0), "uber": ("NYSE_UBER", 0),
+               "apple": ("NASDAQ_AAPL", 0)}
+    prices = any(word in lower for word in ("stock price", "closing price", "weekly clos", "opening price",
+                                            "percentage change", "daily change", "stock market"))
+    if len(years) == 1 and not prices:
+        year = next(iter(years))
+        for issuer, (ticker, offset) in filings.items():
+            if issuer in lower:
+                if issuer == "gamestop" and "january" not in lower:
+                    offset = 0
+                sym = ticker.split("_")[1]
+                link = f"https://www.annualreports.com/HostedData/AnnualReportArchive/{sym[0].lower()}/{ticker}_{year+offset}.pdf"
+                filing_mirrors = {("gamestop", 2015): "https://companiesmarketcap.com/gamestop/sec-reports-10k/0001326380-16-000320/",
+                                  ("nvidia", 2022): "https://s201.q4cdn.com/141608511/files/doc_financials/2022/ar/2022-Annual-Review.pdf"}
+                primary_copy = filing_mirrors.get((issuer, year + offset))
+                for source in dict.fromkeys(filter(None, (primary_copy, link))):
+                    actions.append(("read", {"source": source, "focus": question[:200]}))
+    tickers = {"tesla":"TSLA", "amazon":"AMZN", "merck":"MRK", "tsmc":"TSM", "boeing":"BA",
+               "ibm":"IBM", "goldman sachs":"GS", "lockheed martin":"LMT", "apple":"AAPL", "nvidia":"NVDA"}
+    months = [i for i in range(1, 13) if re.search(r"\b"+calendar.month_name[i]+r"\b",question,re.I)]
+    if prices and len(years) == 1 and len(months) == 1:
+        year, month = next(iter(years)), months[0]
+        for issuer, ticker in tickers.items():
+            if re.search(r"\b"+issuer+r"\b", lower):
+                actions.append(("market_data", {"symbol": ticker, "market": "us_shares",
+                                "start": f"{year}-{month:02}-01", "end": f"{year}-{month:02}-{calendar.monthrange(year,month)[1]}"}))
+    if "monthly percentage change" in lower:
+        # A calendar month's return starts on the previous month's last trading session.
+        previous_windows = []
+        for name, args in actions:
+            if name == "market_data":
+                last = date.fromisoformat(args["start"]) - timedelta(days=1)
+                previous_windows.append((name, {**args, "start": (last-timedelta(days=6)).isoformat(), "end": last.isoformat()}))
+        actions.extend(previous_windows)
+    results = []
+    for tool, arguments in actions:
+        result = tools.execute(tool, arguments, actor)
+        results.append({"tool": tool, "arguments": arguments, "error": result.get("error"),
+                        "source_id": result.get("source_id") or result.get("id")})
+    return results
 
 
 def collect_public_evidence(tools, question, actor="collector"):

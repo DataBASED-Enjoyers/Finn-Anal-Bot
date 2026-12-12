@@ -14,7 +14,7 @@ LEGAL_NAMES = {"license", "license.md", "license.txt", "notice", "notice.md", "n
                "copying", "copying.md", "attribution.md", "agents.md"}
 DOC_SUFFIXES = {".md", ".markdown", ".mdown", ".rst"}
 PACKAGE_MANIFESTS = {"manifest.json", "recordings_manifest.json"}
-OPERATIONAL_DOCS = {"readme.md", "checklist.md"}
+OPERATIONAL_DOCS = {"readme.md", "submission.md", "checklist.md", "harness.md", "project_report.md", "mas_efficiency.md"}
 
 
 def cleanup_plan(root, runs_root=None):

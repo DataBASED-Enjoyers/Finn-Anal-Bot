@@ -1,6 +1,26 @@
 """Bounded evidence views without silently privileging document prefixes."""
+import json
 import math
 import re
+
+
+def tool_calculations(tools, total_chars=6000):
+    """Carry successful numerical tool results into a fresh writing request."""
+    with tools.lock:
+        records = list(tools.records)
+    out, remaining = [], total_chars
+    for record in records:
+        result = record.get("result")
+        if record.get("name") not in {"calculate", "cbr_data", "market_data"} or not result or result.get("error"):
+            continue
+        raw = json.dumps(result, ensure_ascii=False)
+        excerpt = raw[:min(3000, remaining)]
+        if not excerpt:
+            break
+        out.append({"tool": record["name"], "arguments": record["arguments"],
+                    "result_json_excerpt": excerpt, "is_truncated": len(excerpt) < len(raw)})
+        remaining -= len(excerpt)
+    return out
 
 
 def focused_excerpt(text, focus, limit):

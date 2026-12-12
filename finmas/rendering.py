@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
 from markdown_it import MarkdownIt
+from .net import safe_url
 from .reporting import FENCE, validate_block, render_block, visual_validation
 
 
@@ -75,7 +76,14 @@ def article_html(report, sources, title="FinMAS", notices=None, metadata=None):
     dates = {"within_cutoff": "Дата в пределах среза", "before_cutoff": "Дата до среза",
              "after_cutoff": "После даты среза", "unknown": "Дата публикации не установлена"}
     for source in ordered:
-        evidence += f'<div class="source" id="source-{html.escape(source["id"])}"><a href="{html.escape(source["url"], quote=True)}" target="_blank" rel="noreferrer noopener">[{html.escape(source["id"])}] {html.escape(source["title"])}</a>'
+        label_text = f'[{html.escape(source["id"])}] {html.escape(source["title"])}'
+        try:
+            link = safe_url(source.get("discovered_url") or source["url"])
+        except ValueError:
+            source_label = label_text
+        else:
+            source_label = f'<a href="{html.escape(link, quote=True)}" target="_blank" rel="noreferrer noopener">{label_text}</a>'
+        evidence += f'<div class="source" id="source-{html.escape(source["id"])}">{source_label}'
         label = "Цитируется" if source["id"] in cited else "Найден, не цитируется"
         level = levels.get(source.get("retrieval_level"), "Уровень извлечения не указан")
         date = dates.get(source.get("temporal_status"), "Статус даты не установлен")

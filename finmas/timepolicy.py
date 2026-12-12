@@ -8,6 +8,34 @@ MONTHS = {name: i + 1 for i, name in enumerate([
     "января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа",
     "сентября", "октября", "ноября", "декабря"])}
 DATE_TEXT = r"\d{1,2}(?:\.\d{1,2}\.\d{4}|\s+(?:" + "|".join(MONTHS) + r")\s+\d{4})"
+ENGLISH_MONTHS = {name: i for i, name in enumerate(
+    "january february march april may june july august september october november december".split(), 1)}
+
+
+def requested_dates(question):
+    """Extract explicit dates, using a shared year only when it is unambiguous."""
+    dates = set()
+    text = question.casefold()
+    ru_months, en_months = "|".join(MONTHS), "|".join(ENGLISH_MONTHS)
+    try:
+        for y, m, d in re.findall(r"\b(\d{4})-(\d{2})-(\d{2})\b", text):
+            dates.add(date(int(y), int(m), int(d)))
+        for d, m, y in re.findall(r"\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b", text):
+            dates.add(date(int(y), int(m), int(d)))
+        for m, d, y in re.findall(rf"\b({en_months})\s+(\d{{1,2}}),?\s+(\d{{4}})\b", text):
+            dates.add(date(int(y), ENGLISH_MONTHS[m], int(d)))
+        mentions = re.findall(rf"\b(\d{{1,2}})\s+({ru_months})(?:\s+(\d{{4}}))?\b", text)
+        years = {str(d.year) for d in dates} | {year for _, _, year in mentions if year}
+        common = next(iter(years)) if len(years) == 1 else None
+        for day, month, year in mentions:
+            if year or common:
+                dates.add(date(int(year or common), MONTHS[month], int(day)))
+        if common:
+            for first, last, month in re.findall(rf"\b(\d{{1,2}})\s*(?:по|[-–—])\s*(\d{{1,2}})\s+({ru_months})\b", text):
+                dates.update(date(int(common), MONTHS[month], int(day)) for day in (first, last))
+    except ValueError:
+        return set()
+    return dates
 
 
 def visible_publication_date(document):

@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from datetime import datetime, timezone
+from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import hashlib
@@ -16,8 +17,8 @@ from finmas_config import ROOT, load_settings
 from . import __version__
 from .core import Journal, Limits, utc_now
 from .agents import AgentCatalog
-from .experiments import evaluate_batch, load_tasks, prepare_corpus, run_benchmark
-from .pipeline import article_markdown, run_research, validate_citations
+from .experiments import DATASETS, evaluate_batch, load_tasks, prepare_corpus, run_benchmark
+from .pipeline import run_research, MAS_ABLATIONS, REVIEW_ABLATIONS
 from .rendering import article_fragments, article_html
 from .timepolicy import TimePolicy, timestamp
 
@@ -29,18 +30,38 @@ def read_json(path, default=None):
         return default
 
 
-def corpus_catalog():
-    paths = [ROOT / "data/evidence_rf12_v1.json", *sorted((ROOT / "corpora").glob("*.json"))]
-    catalog = []
-    for index, path in enumerate(paths):
-        data = read_json(path)
-        if not isinstance(data, dict) or data.get("schema") != 1:
-            continue
-        identifier = "rf12-reference-v1" if path.name == "evidence_rf12_v1.json" else "saved-" + hashlib.sha256(path.name.encode()).hexdigest()[:12]
-        name = "RF12 · первичные источники" if identifier == "rf12-reference-v1" else path.stem
-        catalog.append({"id": identifier, "path": str(path), "name": name,
+BUILTIN_CORPORA = {
+    "evidence_rf12_v1.json": ("rf12-reference-v1", "RF12 · первичные источники"),
+    "defense_holdout.corpus.json": ("holdout6", "Holdout6 · первичные источники"),
+    "review_holdout.corpus.json": ("review-holdout6", "Blackboard · первичные источники"),
+}
+
+
+@lru_cache(maxsize=96)
+def corpus_info(path, size, changed_at):
+    try:
+        raw = path.read_bytes()
+        data = json.loads(raw)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get("schema") != 1 or not isinstance(data.get("documents"), list):
+        return None
+    identifier, name = BUILTIN_CORPORA.get(path.name, ("saved-" + hashlib.sha256(path.name.encode()).hexdigest()[:12], path.stem))
+    return {"id": identifier, "path": str(path), "name": name, "sha256": hashlib.sha256(raw).hexdigest(),
             "track": data.get("track", "collected"), "task_ids": data.get("task_ids", []),
-            "documents": len(data.get("documents", [])), "evidence_gaps": len(data.get("collection_errors", []))})
+            "documents": len(data["documents"]), "evidence_gaps": len(data.get("collection_errors", []))}
+
+
+def corpus_catalog():
+    paths = [*(ROOT / "data" / name for name in BUILTIN_CORPORA), *sorted((ROOT / "corpora").glob("*.json"))]
+    catalog = []
+    for path in paths:
+        try:
+            stat = path.stat()
+        except OSError:
+            continue
+        if entry := corpus_info(path, stat.st_size, stat.st_mtime_ns):
+            catalog.append(entry)
     return catalog
 
 
@@ -55,7 +76,7 @@ def make_server(settings, runs_root, port=8000):
     def locate(run_id):
         return example if run_id == "example-single" else root / run_id
 
-    def run_view(directory, run_id):
+    def run_view(directory, run_id, detail=True):
         run = read_json(directory / "run.json", {})
         if not run:
             return None
@@ -72,15 +93,21 @@ def make_server(settings, runs_root, port=8000):
         if state == "completed" and (reason == "length" or not reason and final_actor in run.get("truncated_actors", [])):
             state = "partial"
             notices.append("Финальный ответ обрезан лимитом токенов.")
-        sources = read_json(directory / "sources.json", [])
-        policy = TimePolicy(run.get("as_of"))
-        cited = set(run.get("validation", {}).get("cited_source_ids", []))
-        future = [s["id"] for s in sources if s["id"] in cited and policy.assess(s)["temporal_status"] == "after_cutoff"]
+        future = run.get("validation", {}).get("future_source_ids", [])
+        if detail and not future:
+            policy = TimePolicy(run.get("as_of"))
+            cited = set(run.get("validation", {}).get("cited_source_ids", []))
+            if cited:
+                sources = read_json(directory / "sources.json", [])
+                future = [s["id"] for s in sources if s["id"] in cited and policy.assess(s)["temporal_status"] == "after_cutoff"]
         if future:
             notices.append("Цитируются источники после среза: " + ", ".join(future))
             if state == "completed":
                 state = "partial"
         run.update(display_state=state, notices=notices)
+        if not detail:
+            return {k: run[k] for k in ("run_id", "is_recorded", "question", "mode", "kind", "state",
+                "display_state", "task_id", "repeat", "created_at", "as_of", "answer_language", "retrieval") if k in run}
         grade = read_json(directory / "grade.json")
         if grade:
             run["evaluation"] = {key: grade.get(key) for key in ["reason", "facts_score", "citations_score", "passed", "rubric_version"]}
@@ -109,17 +136,19 @@ def make_server(settings, runs_root, port=8000):
         stop = threading.Event()
         cancels[journal.run_id] = stop
         def execute():
-            if stop.is_set():
-                journal.finish(state="cancelled")
-                return
-            journal.meta.update(state="running")
-            journal.write_json("run.json", journal.meta)
             try:
+                if stop.is_set():
+                    journal.finish(state="cancelled")
+                    return
+                journal.meta.update(state="running")
+                journal.write_json("run.json", journal.meta)
                 result = operation(journal, stop)
                 journal.finish(state="cancelled" if stop.is_set() else "completed", result=result)
             except Exception as error:
                 journal.event("job_error", error=settings.redact(error))
                 journal.finish(state="failed", error=settings.redact(error))
+            finally:
+                cancels.pop(journal.run_id, None)
         worker.submit(execute)
         return journal.run_id
 
@@ -134,14 +163,27 @@ def make_server(settings, runs_root, port=8000):
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            if content_type.startswith("text/html"):
+                self.send_header("Content-Security-Policy",
+                                 "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                                 "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(body)
 
         def do_GET(self):
             try:
+                if not self.is_local_host():
+                    return self.send(403, {"error": "Используйте локальный адрес FinMAS"})
                 self.get()
             except (ValueError, OSError, KeyError) as error:
                 self.send(400, {"error": settings.redact(error)})
+
+        def is_local_host(self):
+            host = self.headers.get("Host", "").casefold()
+            return host in {item for name in ("127.0.0.1", "localhost")
+                            for item in (name, f"{name}:{self.server.server_port}")}
 
         def get(self):
             parsed = urlsplit(self.path)
@@ -158,18 +200,19 @@ def make_server(settings, runs_root, port=8000):
             if path == "/api/examples":
                 return self.send(200, load_tasks("rf12"))
             if path == "/api/catalog":
-                tasks = {name: load_tasks(name) for name in ["rf12", "fsc12", "dev"]}
+                tasks = {name: load_tasks(name) for name in DATASETS}
                 agents = AgentCatalog()
                 return self.send(200, {"tasks": tasks, "agents": agents.public(), "agent_execution": agents.execution,
+                    "ablations": {mode: sorted(variants) for mode, variants in MAS_ABLATIONS.items()},
                     "corpora": [{k:v for k,v in c.items() if k != "path"} for c in corpus_catalog()]})
             if path == "/api/runs":
                 values = []
                 for file in sorted(root.glob("*/run.json"), reverse=True)[:100]:
-                    value = run_view(file.parent, file.parent.name)
+                    value = run_view(file.parent, file.parent.name, detail=False)
                     if value and value.get("question"):
                         values.append(value)
                 if (example / "run.json").exists():
-                    values.append(run_view(example, "example-single"))
+                    values.append(run_view(example, "example-single", detail=False))
                 return self.send(200, values)
             if path == "/api/batches":
                 values = []
@@ -217,26 +260,28 @@ def make_server(settings, runs_root, port=8000):
                 events = []
                 file = directory / "events.jsonl"
                 if file.exists():
-                    for line in file.read_text(encoding="utf-8").splitlines():
-                        try:
-                            event = json.loads(line)
-                            if event["seq"] > after:
-                                events.append(event)
-                        except ValueError:
-                            continue
-                        if len(events) >= 40:
-                            break
+                    with file.open(encoding="utf-8") as stream:
+                        for line in stream:
+                            try:
+                                event = json.loads(line)
+                                if event["seq"] > after:
+                                    events.append(event)
+                            except ValueError:
+                                continue
+                            if len(events) >= 40:
+                                break
                 return self.send(200, {"run": run, "events": events, "coordination": read_json(directory / "coordination.json"), "next_after": events[-1]["seq"] if events else after})
-            match = re.fullmatch(r"/runs/([A-Za-z0-9_-]+)/(article\.html|article\.md|metrics\.json|live_metrics\.json|validation\.json|sources\.json|events\.jsonl|grade\.json|run\.json|research_memos\.json|coordination\.json|handoffs\.json|agent_manifest\.json|prompts\.json)", path)
+            match = re.fullmatch(r"/runs/([A-Za-z0-9_-]+)/(article\.html|article\.md|metrics\.json|live_metrics\.json|validation\.json|sources\.json|events\.jsonl|grade\.json|run\.json|research_memos\.json|coordination\.json|handoffs\.json|financial_comparisons\.json|agent_manifest\.json|prompts\.json)", path)
             if match:
                 directory, filename = locate(match[1]), match[2]
                 file = directory / filename
                 if filename == "article.html" and (directory / "draft.md").exists():
                     run = run_view(directory, match[1])
-                    body = article_html((directory / "draft.md").read_text(), read_json(directory / "sources.json", []), run.get("question", "FinMAS"), run.get("notices"), metadata=run)
+                    body = article_html((directory / "draft.md").read_text(encoding="utf-8"), read_json(directory / "sources.json", []), run.get("question", "FinMAS"), run.get("notices"), metadata=run)
                     return self.send(200, settings.redact(body).encode(), "text/html; charset=utf-8")
                 if file.exists():
-                    return self.send(200, file.read_bytes(), "text/plain; charset=utf-8")
+                    media = "application/json" if file.suffix == ".json" else "text/plain"
+                    return self.send(200, file.read_bytes(), media + "; charset=utf-8")
             match = re.fullmatch(r"/runs/batches/([A-Za-z0-9_-]+)/(report\.html|summary\.json|batch\.json)", path)
             if match:
                 file = root / "batches" / match[1] / match[2]
@@ -246,9 +291,13 @@ def make_server(settings, runs_root, port=8000):
 
         def do_POST(self):
             origin = self.headers.get("Origin")
-            if origin and urlsplit(origin).netloc != self.headers.get("Host"):
+            if not self.is_local_host():
+                return self.send(403, {"error": "Используйте локальный адрес FinMAS"})
+            if origin is not None and origin.casefold() != "http://" + self.headers["Host"].casefold():
                 return self.send(403, {"error": "Cross-origin submissions disabled"})
             try:
+                if self.headers.get_content_type() != "application/json":
+                    return self.send(415, {"error": "Ожидаются данные в формате JSON"})
                 length = int(self.headers.get("Content-Length", "0"))
                 if not 0 < length <= 50000:
                     raise ValueError("Invalid request size")
@@ -268,15 +317,26 @@ def make_server(settings, runs_root, port=8000):
                 return self.send(200, {"cancel_requested": bool(event)})
             if self.path == "/api/runs":
                 question, mode = data.get("question", "").strip(), data.get("mode", "coordinated")
-                cutoff = data.get("as_of") or utc_now()
-                if not question or len(question) > 12000 or mode not in {"workflow", "single", "mas", "coordinated"} or timestamp(cutoff) is None:
-                    raise ValueError("Проверьте вопрос, режим и дату с часовым поясом")
-                selected, corpus = profile(data), corpus_path(data.get("corpus"))
-                journal = Journal(root, selected, {"question": question, "mode": mode, "state": "queued", "quality": "not_evaluated"})
+                language, variant = data.get("language", "ru"), data.get("ablation") or None
+                cutoff = data.get("as_of", utc_now())
+                if not question or len(question) > 12000 or mode not in {"workflow", "single", "mas", "coordinated"} or language not in {"ru", "en"}:
+                    raise ValueError("Проверьте вопрос, режим и язык ответа")
+                if timestamp(cutoff) is None or datetime.fromisoformat(cutoff.replace("Z", "+00:00")).tzinfo is None:
+                    raise ValueError("Укажите дату и время с часовым поясом")
+                if variant and variant not in MAS_ABLATIONS.get(mode, ()):
+                    raise ValueError("Эта настройка несовместима с выбранной архитектурой")
+                selected = profile(data)
+                if variant in REVIEW_ABLATIONS and not selected.runtime.get("candidate_review"):
+                    raise ValueError("Для выбранной настройки требуется рецензия черновика")
+                corpus_id = data.get("corpus") or "live"
+                corpus = corpus_path(corpus_id)
+                journal = Journal(root, selected, {"question": question, "mode": mode, "answer_language": language,
+                    "as_of": cutoff, "ablation": variant, "corpus_id": corpus_id, "retrieval": "frozen" if corpus else "live",
+                    "state": "queued", "quality": "not_evaluated"})
                 def execute():
                     try:
-                        run_research(selected, question, mode, cutoff, data.get("language", "ru"), root,
-                                     corpus=corpus, journal=journal)
+                        run_research(selected, question, mode, cutoff, language, root,
+                                     corpus=corpus, ablation=variant, journal=journal)
                     except Exception as error:
                         journal.event("run_error", error=selected.redact(error))
                         journal.finish(state="failed", error=selected.redact(error))
@@ -285,13 +345,14 @@ def make_server(settings, runs_root, port=8000):
             if self.path == "/api/bench":
                 selected = profile(data)
                 dataset, ids = data.get("dataset", "rf12"), data.get("ids") or None
-                if dataset not in {"rf12", "fsc12", "dev"}:
+                if dataset not in DATASETS:
                     raise ValueError("Unknown dataset")
                 tasks = load_tasks(dataset, ids)
-                modes, repeats = data.get("modes", ["workflow", "single", "coordinated"]), data.get("repeats", 2)
+                modes, repeats = data.get("modes", ["workflow", "single", "mas", "coordinated"]), data.get("repeats", 3)
                 if type(repeats) is not int or not 1 <= repeats <= 5 or not isinstance(modes, list) or not modes or set(modes) - {"workflow", "single", "mas", "coordinated"} or len(set(modes)) != len(modes):
                     raise ValueError("Выберите режимы и 1–5 повторов")
-                if data.get("ablation") and (data["ablation"] not in {"no-events", "no-messages"} or modes not in [["mas"], ["coordinated"]]):
+                variant = data.get("ablation")
+                if variant and (not isinstance(variant, str) or len(modes) != 1 or variant not in MAS_ABLATIONS.get(modes[0], ())):
                     raise ValueError("Абляция применяется отдельно, только к MAS")
                 corpus = corpus_path(data.get("corpus"))
                 if corpus and {t["id"] for t in tasks} - set(read_json(corpus, {}).get("task_ids", [])):
@@ -327,7 +388,7 @@ def make_server(settings, runs_root, port=8000):
             if self.path == "/api/prepare":
                 selected = profile(data)
                 dataset = data.get("dataset", "rf12")
-                if dataset not in {"rf12", "fsc12", "dev"}:
+                if dataset not in DATASETS or dataset in {"holdout", "review"}:
                     raise ValueError("Unknown dataset")
                 load_tasks(dataset, data.get("ids"))
                 destination = ROOT / "corpora" / (dataset + "-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + ".json")

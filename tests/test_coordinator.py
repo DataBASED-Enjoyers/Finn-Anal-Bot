@@ -88,7 +88,7 @@ class CoordinatorTests(unittest.TestCase):
         requests = [body for path, body, _ in self.fx.observed if path == "/chat/completions"]
         workers = [b for b in requests if "Only address your assignment" in b["messages"][0]["content"]]
         schemas = [{s["function"]["name"] for s in b["tools"]} for b in workers]
-        self.assertIn({"market_data", "cbr_data", "search", "read", "calculate"}, schemas)
+        self.assertIn({"market_data", "cbr_data", "search", "read", "calculate", "price_streaks", "holding_period_return"}, schemas)
         self.assertIn({"search", "read"}, schemas)
         for body in requests:
             ids = {c["id"] for m in body["messages"] for c in m.get("tool_calls", [])}
@@ -135,7 +135,8 @@ class CoordinatorTests(unittest.TestCase):
             if data.get("tools"):
                 self.assertIn("single source-selection stage", data["messages"][0]["content"])
                 self.assertEqual({s["function"]["name"] for s in data["tools"]},
-                                 {"search", "read", "market_data", "cbr_data", "calculate"})
+                                 {"search", "read", "market_data", "cbr_data", "calculate",
+                                  "price_streaks", "holding_period_return"})
                 return self.assistant([call("cbr_data", {"date": "2026-10-20", "kind": "fx"}, "workflow-fx")])
             return self.assistant(content="# FX\n82.8504 [S1]")
         self.fx.model_script = respond

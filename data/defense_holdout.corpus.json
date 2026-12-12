@@ -1,0 +1,257 @@
+{
+  "schema": 1,
+  "dataset": "holdout",
+  "created_at": "2026-12-11T13:40:02+00:00",
+  "task_ids": [
+    "H01",
+    "H02",
+    "H03",
+    "H04",
+    "H05",
+    "H06"
+  ],
+  "task_index": {
+    "H01": {
+      "document_indices": [
+        0,
+        1,
+        2
+      ],
+      "structured_indices": []
+    },
+    "H02": {
+      "document_indices": [
+        3,
+        4,
+        5
+      ],
+      "structured_indices": []
+    },
+    "H03": {
+      "document_indices": [
+        6,
+        7,
+        8,
+        9
+      ],
+      "structured_indices": []
+    },
+    "H04": {
+      "document_indices": [
+        10,
+        11,
+        12,
+        13
+      ],
+      "structured_indices": []
+    },
+    "H05": {
+      "document_indices": [
+        14,
+        15
+      ],
+      "structured_indices": []
+    },
+    "H06": {
+      "document_indices": [
+        16,
+        17
+      ],
+      "structured_indices": []
+    }
+  },
+  "documents": [
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/1393612/000119312525002190/d896014ddefm14a.htm",
+      "title": "Capital One and Discover — SEC joint proxy statement, merger terms and equity-price reference",
+      "text": "Fixed consideration: 1.0192 shares of Capital One common stock for every share of Discover common stock. Cash was to be paid in lieu of fractional Capital One shares. February 16, 2024 closing prices: Capital One (NYSE: COF) USD 137.23; Discover (NYSE: DFS) USD 110.49.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2025-01-06",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20250418a.htm",
+      "title": "Federal Reserve — Capital One and Discover merger order and Discover consent order",
+      "text": "The Board approved Capital One's application to merge with Discover on April 18, 2025. The Board separately took action against Discover, assessing a USD 100 million civil money penalty for interchange-fee overcharges dating back to 2007. Capital One committed to remediation of the underlying issues in connection with the approval.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2025-04-18",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "raw_sha256": "d13ff18702c3465d4c658c7e661ef6dca57a081ad325fd535079a5c5b2b48a74",
+      "raw_bytes": 84918
+    },
+    {
+      "url": "https://www.investor.capitalone.com/news-releases/news-release-details/capital-one-completes-acquisition-discover/",
+      "title": "Capital One Investor Relations — acquisition of Discover completed",
+      "text": "Capital One announced completed acquisition of Discover on May 18, 2025. The definitive agreement was announced February 19, 2024. The Federal Reserve and the OCC granted approval on April 18, 2025.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2025-05-18",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://content.govdelivery.com/accounts/USFDIC/bulletins/3580652",
+      "title": "FDIC — First Republic closure and transaction with JPMorgan Chase",
+      "text": "FDIC reported April 13, 2023 balance sheet totals of approximately USD 229.1bn in assets and USD 103.9bn in deposits. Its preliminary estimate of the Deposit Insurance Fund cost was roughly USD 13bn. The exact cost would be determined when receivership ends. The agreement included loss-share on certain qualifying loans.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2023-05-01",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "raw_sha256": "c056ebf0f5035c02e57f10e818b1e52a1741dd2e02038155b89e1a8d435cb788",
+      "raw_bytes": 36981
+    },
+    {
+      "url": "https://www.jpmorganchase.com/content/dam/jpmc/jpmorgan-chase-and-co/investor-relations/documents/events/2023/jpmorgan-chase-acquires-substantial-majority-of-assets-and-assumes-certain-liabilities-of-first-republic-bank-conference-call-/JPMorgan_Chase_Presentation.pdf#page=3",
+      "title": "JPMorgan Chase — First Republic Bank acquisition presentation, transaction overview",
+      "text": "JPMorgan pro forma snapshot uses First Republic balances estimated as of April 28, 2023. Pre-transaction deposits: USD 92.4bn. Deposits shown at close: USD 87.4bn, excluding USD 5bn placed by JPMorgan, which was eliminated in consolidation. The close figure includes USD 25bn from other large US banks and planned for repayment.\nJPMorgan paid USD 10.6bn to the FDIC. The FDIC provided USD 50bn in fixed-rate term financing for five years. The FDIC loss-share percentage was 80% for both covered categories. Covered duration: seven years single-family residential mortgage; five years commercial (including commercial real estate).",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2023-05-01",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "raw_sha256": "847a773655abda4d132ee4041aea8f25a7d4cb5859bd661c87c763c985009225",
+      "raw_bytes": 493530
+    },
+    {
+      "url": "https://www.jpmorganchase.com/ir/news/2023/jpmc-acquires-substantial-majority-of-assets-and-assumes-certain-liabilities-of-first-republic-bank",
+      "title": "JPMorgan Chase — issuer release on First Republic Bank acquisition",
+      "text": "Issuer rounds deposits to about USD 92bn and includes the USD 30bn placed by large banks. It describes repayment to other banks, elimination of the JPMorgan deposit, loss sharing on single-family and commercial loans and separate USD 50bn five-year financing.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2023-05-01",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "raw_sha256": "fe5359d5c39055562fa7632a5b8deb6bc439e946ed7f099aca0d01f004ddf554",
+      "raw_bytes": 107769
+    },
+    {
+      "url": "https://www.cbr.ru/Content/Document/File/162284/forecast_240726.pdf",
+      "title": "Банк России — среднесрочный прогноз от 26 июля 2024 года",
+      "text": "Колонка 2025 года: инфляция декабрь к декабрю 4,0–4,5%; инфляция в среднем за год к среднему предыдущего года 4,2–5,8%; ключевая ставка в среднем за год 14,0–16,0% годовых; рост ВВП за год 0,5–1,5%. Соседняя колонка за 2024 год содержит другие диапазоны.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2024-07-26",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://cbr.ru/Content/Document/File/166586/forecast_241025.pdf",
+      "title": "Банк России — среднесрочный прогноз от 25 октября 2024 года",
+      "text": "Колонка 2025 года: инфляция декабрь к декабрю 4,5–5,0%; инфляция в среднем за год 6,1–6,8%; ключевая ставка в среднем за год 17,0–20,0% годовых; рост ВВП за год 0,5–1,5%. Соседняя колонка за 2024 год содержит другие диапазоны.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2024-10-25",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.cbr.ru/press/pr/?file=26072024_133000Key.htm",
+      "title": "Банк России — решение по ключевой ставке 26 июля 2024 года",
+      "text": "Совет директоров повысил ключевую ставку до 18,00% годовых. Новое значение действует с 29 июля 2024 года.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2024-07-26",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://www.cbr.ru/press/pr/?file=25102024_133000Key.htm",
+      "title": "Банк России — решение по ключевой ставке 25 октября 2024 года",
+      "text": "Совет директоров повысил ключевую ставку до 21,00% годовых. Новое значение действует с 28 октября 2024 года.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2024-10-25",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source"
+    },
+    {
+      "url": "https://fred.stlouisfed.org/series/DGS2",
+      "title": "Federal Reserve Board H.15 via FRED — 2-Year Treasury constant maturity (DGS2)",
+      "text": "DGS2; daily constant maturity, percent, September 2024. Dates without observations are omitted.\n2024-09-03 3.88\n2024-09-04 3.76\n2024-09-05 3.75\n2024-09-06 3.66\n2024-09-09 3.68\n2024-09-10 3.59\n2024-09-11 3.62\n2024-09-12 3.64\n2024-09-13 3.57\n2024-09-16 3.56\n2024-09-17 3.59\n2024-09-18 3.61\n2024-09-19 3.59\n2024-09-20 3.55\n2024-09-23 3.57\n2024-09-24 3.49\n2024-09-25 3.53\n2024-09-26 3.60\n2024-09-27 3.55\n2024-09-30 3.66",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2024-09-30",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "observation_end": "2024-09-30",
+      "raw_sha256": "61a7119e322889b6653e56c2d748957d2a21fbd262d38b1f9f129eb3020d539e",
+      "raw_bytes": 223132
+    },
+    {
+      "url": "https://fred.stlouisfed.org/series/DGS10",
+      "title": "Federal Reserve Board H.15 via FRED — 10-Year Treasury constant maturity (DGS10)",
+      "text": "DGS10; daily constant maturity, percent, September 2024. Dates without observations are omitted.\n2024-09-03 3.84\n2024-09-04 3.77\n2024-09-05 3.73\n2024-09-06 3.72\n2024-09-09 3.70\n2024-09-10 3.65\n2024-09-11 3.65\n2024-09-12 3.68\n2024-09-13 3.66\n2024-09-16 3.63\n2024-09-17 3.65\n2024-09-18 3.70\n2024-09-19 3.73\n2024-09-20 3.73\n2024-09-23 3.75\n2024-09-24 3.74\n2024-09-25 3.79\n2024-09-26 3.79\n2024-09-27 3.75\n2024-09-30 3.81",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2024-09-30",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "observation_end": "2024-09-30",
+      "raw_sha256": "61a7119e322889b6653e56c2d748957d2a21fbd262d38b1f9f129eb3020d539e",
+      "raw_bytes": 223132
+    },
+    {
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a.htm",
+      "title": "Federal Reserve — September 18, 2024 FOMC policy statement",
+      "text": "Released September 18, 2024 at 2:00 p.m. EDT. The FOMC lowered the federal funds target range by 50 basis points to 4.75%–5.00%.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2024-09-18",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "raw_sha256": "9bd957cea84ca878b13fb07b9669fe9782f31e3d10628ef73b5d7e7ae78ed34a",
+      "raw_bytes": 84215
+    },
+    {
+      "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a1.htm",
+      "title": "Federal Reserve — September 18, 2024 FOMC implementation note",
+      "text": "The directive tells the Desk to maintain the new federal funds target range of 4.75%–5.00%, effective September 19, 2024. The directive was announced on September 18.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2024-09-18",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "raw_sha256": "7c3a5d1ff38d6fb103c526c1fd84405c36edbc6c9ffe77ba4ae0358cc0002fda",
+      "raw_bytes": 79734
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416925000021/wmt-20250131.htm",
+      "title": "Walmart FY2025 Form 10-K — consolidated statements of income and cash flows",
+      "text": "Consolidated financial statements, USD millions; fiscal years ended January 31, 2025 and January 31, 2024.\nFY2025 / FY2024: net sales 674,538 / 642,637; total revenues 680,985 / 648,125.\nCash flows, FY2025 / FY2024: operating activities provided 36,443 / 35,726; cash outflows for property and equipment 23,783 / 20,606.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2025-03-14",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "date_provenance_url": "https://www.sec.gov/Archives/edgar/data/104169/000010416925000021/0000104169-25-000021-index.htm"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983225000101/cost-20250831.htm",
+      "title": "Costco FY2025 Form 10-K — consolidated statements of income and cash flows",
+      "text": "Consolidated financial statements, USD millions. Fiscal 2025 consists of 52 weeks ended August 31, 2025; fiscal 2024 consists of 52 weeks ended September 1, 2024.\nFY2025 / FY2024: net sales 269,912 / 249,625; total revenue 275,235 / 254,453.\nCash flows, FY2025 / FY2024: operating activities provided 13,335 / 11,339; additions to property and equipment (cash outflows) 5,498 / 4,710.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2025-10-08",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "date_provenance_url": "https://www.sec.gov/Archives/edgar/data/909832/000090983225000101/0000909832-25-000101-index.htm"
+    },
+    {
+      "url": "https://www.phosagro.ru/press/company/fosagro-publikuet-operatsionnye-i-finansovye-rezultaty-za-12-mesyatsev-2024-g/",
+      "title": "ФосАгро — операционные и финансовые результаты за 2024 год",
+      "text": "Консолидированные показатели в млн рублей. 2024 / 2023: чистый долг 325 356 / 223 207; EBITDA 177 005 / 183 038; скорректированная EBITDA 170 553 / 168 352. Опубликованное отношение чистого долга к EBITDA 1,84 / 1,22. EBITDA за полный отчётный год, долг на конец соответствующего года.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2025-02-13",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "raw_sha256": "1d3851df63a901475450653ed8d351515d3b1bdcdb8ac072c966a557e4a3d4ca",
+      "raw_bytes": 177846
+    },
+    {
+      "url": "https://www.acron.ru/press-center/press-releases/201121/",
+      "title": "Акрон — консолидированная отчётность по МСФО за 2024 год",
+      "text": "Консолидированные показатели в млн рублей. 2024 / 2023: чистый долг 103 338 / 25 098; EBITDA 60 721 / 68 740. Публикуемый рублёвый коэффициент чистый долг / EBITDA 1,70 / 0,37. Отдельно в долларовой таблице эмитент показывает коэффициенты 1,55 / 0,35.",
+      "retrieved_at": "2026-12-11T13:40:02+00:00",
+      "published_at": "2025-03-24",
+      "retrieval_level": "curated_primary_facts",
+      "summary_method": "Selected facts or numeric rows transcribed from the primary source",
+      "raw_sha256": "f21011abebc3c72c6786ce3025d30ea753c80ea27cce66368a9319e7eef853cd",
+      "raw_bytes": 46544
+    }
+  ],
+  "structured_records": [],
+  "collection_errors": [],
+  "collection_run_ids": [],
+  "known_collection_cost_usd": 0,
+  "collection_cost_complete": true,
+  "policy": "Historical primary source facts and raw data scoped to each task. Independently computed answers and grading criteria are held separately."
+}
