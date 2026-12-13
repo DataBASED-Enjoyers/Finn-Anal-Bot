@@ -33,7 +33,17 @@ async function api(path,body){
 }
 function renderConnection(ok){$("connectionText").textContent=ok?"Сервер доступен":"Нет соединения";$("connectionDot").classList.toggle("bad",!ok)}
 function switchView(view){if(state.view!==view)document.querySelector(".app").scrollTop=0;state.view=view;for(const name of ["research","bench","diagnostics"])$(name+"View").hidden=name!==view;for(const n of document.querySelectorAll("[data-view]"))n.classList.toggle("active",n.dataset.view===view);$("pageLabel").textContent={research:"Исследования",bench:"Сравнения",diagnostics:"Диагностика"}[view];$("sidebar").classList.remove("open");if(view==="diagnostics")loadDiagnostics().catch(e=>toast(e.message))}
-async function route(){const hash=location.hash.slice(1);if(hash.startsWith("run=")){switchView("research");await selectRun(decodeURIComponent(hash.slice(4)))}else{const view=["bench","diagnostics"].includes(hash)?hash:"research";switchView(view);if(view==="research"&&!state.run){$("welcome").hidden=false;$("runWorkspace").hidden=true}}}
+async function route(){
+ const hash=location.hash.slice(1), target=/^(run|chat)=(.+)$/.exec(hash);
+ if(target){
+  switchView("research");
+  await selectRun(decodeURIComponent(target[2]),target[1]==="chat"&&state.health?.research_chat?"chat":"article");
+ }else{
+  const view=["bench","diagnostics"].includes(hash)?hash:"research";
+  switchView(view);
+  if(view==="research"&&!state.run){$("welcome").hidden=false;$("runWorkspace").hidden=true}
+ }
+}
 for(const b of document.querySelectorAll("[data-view]"))b.onclick=()=>location.hash=b.dataset.view;
 window.addEventListener("hashchange",()=>route().catch(e=>toast(e.message)));
 $("menu").onclick=()=>$("sidebar").classList.toggle("open");
@@ -125,8 +135,14 @@ async function loadCatalog(){
  renderBenchTasks();
  renderCorpora();
 }
-async function selectRun(id){
- if(state.run===id&&state.currentRun)return;
+async function selectRun(id,initialTab="article"){
+ if(state.run===id&&state.currentRun){setTab(initialTab);return}
+ state.chat={loading:false,sending:false,articles:new Map()};
+ $("chatContext").replaceChildren();
+ $("chatTurns").replaceChildren();
+ $("chatQuestion").value="";
+ $("chatError").textContent="";
+ renderChatComposer();
  state.run=id;
  state.currentRun=null;
  state.runSelection++;
@@ -149,7 +165,7 @@ async function selectRun(id){
  $("article").replaceChildren(node("div","Загружается исследование…","article-loading"));
  closeSource();
  renderHistory();
- setTab("article");
+ setTab(initialTab);
  await pollSelectedRun();
 }
 async function pollSelectedRun(){
@@ -166,9 +182,134 @@ async function pollSelectedRun(){
   }
  }
 }
-function setTab(name){for(const tab of ["article","sources","plan","trace"])$(tab+"Tab").hidden=tab!==name;for(const b of document.querySelectorAll("[data-tab]"))b.classList.toggle("active",b.dataset.tab===name);if(name==="trace")renderTimeline()}
+function setTab(name){
+ for(const tab of ["article","chat","sources","plan","trace"])$(tab+"Tab").hidden=tab!==name;
+ for(const b of document.querySelectorAll("[data-tab]"))b.classList.toggle("active",b.dataset.tab===name);
+ if(name==="trace")renderTimeline();
+ if(name==="chat"){
+  closeSource();
+  if(state.run)history.replaceState(null,"","#chat="+encodeURIComponent(state.run));
+  loadChat();
+ }else if(state.run&&location.hash.startsWith("#chat=")){
+  history.replaceState(null,"","#run="+encodeURIComponent(state.run));
+ }
+}
 for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>setTab(b.dataset.tab);
 $("metricsToggle").onclick=()=>$("metricsPanel").hidden=!$("metricsPanel").hidden;
+
+function renderChatComposer(){
+ const chat=state.chat, thread=chat?.thread;
+ const busy=chat?.sending||chat?.pendingId||thread?.busy;
+ $("chatSend").disabled=!thread||!!busy||!$("chatQuestion").value.trim();
+ $("chatStatus").textContent=busy?"Ожидаем ответ…":thread?"Уточнение использует API-бюджет.":"Загрузка чата…";
+}
+
+function chatAnswer(chat, turn, content){
+ const runUrl="/api/runs/"+encodeURIComponent(turn.run_id)+"/article?view=chat";
+ if(!chat.articles.has(turn.run_id))chat.articles.set(turn.run_id,api(runUrl));
+ chat.articles.get(turn.run_id).then(article=>{
+  if(!content.isConnected)return;
+  content.innerHTML=article.html;
+  for(const heading of content.querySelectorAll("[id]"))heading.id=turn.run_id+"-"+heading.id;
+  for(const link of content.querySelectorAll("[data-source]")){
+   link.href="/runs/"+encodeURIComponent(turn.run_id)+"/article.html#source-"+encodeURIComponent(link.dataset.source);
+   link.target="_blank";
+   link.rel="noopener noreferrer";
+  }
+ }).catch(()=>{
+  chat.articles.delete(turn.run_id);
+  if(content.isConnected)content.textContent="Ответ доступен по ссылке «Отчёт и журнал».";
+ });
+}
+
+function renderChat(chat){
+ const thread=chat.thread, context=$("chatContext");
+ context.replaceChildren();
+ if(state.run!==thread.root_run_id){
+  const original=node("a","Исходный отчёт","text-button");
+  original.href="#run="+encodeURIComponent(thread.root_run_id);
+  context.append(original);
+ }
+ if(thread.as_of)context.append(node("span","Срез знаний · "+dateText(thread.as_of)));
+ const signature=JSON.stringify(thread.turns);
+ if(chat.signature!==signature){
+  chat.signature=signature;
+  const list=$("chatTurns");
+  list.replaceChildren();
+  for(const turn of thread.turns){
+   const item=node("li",undefined,"chat-turn");
+   const question=node("div",undefined,"chat-user");
+   question.append(node("span","Вы","section-label"),node("p",turn.question));
+   const answer=node("div",undefined,"chat-assistant");
+   const head=node("div",undefined,"chat-answer-head");
+   head.append(node("strong","FinMAS"));
+   if(turn.state!=="completed")head.append(node("span",labels[turn.state]||turn.state,"tag"));
+   if(turn.has_article){
+    const details=node("a","Отчёт и журнал","text-button");
+    details.href="#run="+encodeURIComponent(turn.run_id);
+    head.append(details);
+   }
+   answer.append(head);
+   if(turn.has_article){
+    const content=node("div",undefined,"article chat-answer");
+    answer.append(content);
+    chatAnswer(chat,turn,content);
+   }else{
+    const message={queued:"Уточнение ожидает запуска.",running:"Сверяю материалы исследования…",
+     interrupted:"Уточнение прервано. Его можно отправить снова.",
+     cancelled:"Уточнение остановлено."}[turn.state]||turn.error||"Ответ не сохранён.";
+    answer.append(node("p",message,"muted small"));
+   }
+   item.append(question,answer);
+   list.append(item);
+  }
+ }
+ renderChatComposer();
+}
+
+async function loadChat(){
+ const chat=state.chat, id=state.run;
+ if(!chat||!id||chat.loading)return;
+ chat.loading=true;
+ try{
+  const thread=await api("/api/runs/"+encodeURIComponent(id)+"/chat");
+  if(state.chat!==chat)return;
+  chat.thread=thread;
+  if(thread.turns.some(turn=>turn.run_id===chat.pendingId))chat.pendingId=null;
+  renderChat(chat);
+ }catch(error){
+  if(state.chat===chat)$("chatStatus").textContent=error.message;
+ }finally{
+  chat.loading=false;
+ }
+}
+
+$("chatQuestion").oninput=renderChatComposer;
+$("chatForm").onsubmit=async event=>{
+ event.preventDefault();
+ const chat=state.chat, id=state.run, input=$("chatQuestion");
+ const question=input.value.trim();
+ if($("chatSend").disabled||!chat?.thread||!id||!question)return;
+ const previous=chat.thread.turns.at(-1)?.run_id||chat.thread.root_run_id;
+ chat.sending=true;
+ $("chatError").textContent="";
+ renderChatComposer();
+ try{
+  const {run_id}=await api("/api/runs/"+encodeURIComponent(id)+"/chat",{question,after_run_id:previous});
+  if(state.chat!==chat)return;
+  if(input.value.trim()===question)input.value="";
+  chat.pendingId=run_id;
+  await loadChat();
+  $("chatForm").scrollIntoView({block:"end"});
+ }catch(error){
+  if(state.chat!==chat)return;
+  $("chatError").textContent=error.message;
+  if(error.status===409)await loadChat();
+ }finally{
+  chat.sending=false;
+  if(state.chat===chat)renderChatComposer();
+ }
+};
 $("repeatRun").onclick=()=>{
  const run=state.currentRun;
  if(run)openNew(run.question,run);
@@ -251,14 +392,29 @@ function renderPlan(){const tasks=[...$("benchTasks").querySelectorAll("input:ch
 $("benchDataset").onchange=()=>{renderBenchTasks();renderCorpora()};$("benchCorpus").onchange=renderCorpora;$("benchRepeats").oninput=renderPlan;for(const e of document.querySelectorAll('[name="benchMode"]'))e.onchange=renderPlan;
 $("benchAblation").onchange=()=>{if($("benchAblation").value)for(const e of document.querySelectorAll('[name="benchMode"]'))e.checked=e.value==="coordinated";renderPlan()};
 $("selectAllTasks").onclick=()=>{const inputs=[...$("benchTasks").querySelectorAll("input")],all=inputs.every(i=>i.checked);for(const input of inputs)input.checked=!all;renderPlan();renderCorpora()};
-function benchPayload(){return {dataset:$("benchDataset").value,ids:[...$("benchTasks").querySelectorAll("input:checked")].map(i=>i.value),modes:[...document.querySelectorAll('[name="benchMode"]:checked')].map(i=>i.value),repeats:Number($("benchRepeats").value),corpus:$("benchCorpus").value,ablation:$("benchAblation").value||undefined,evaluate:$("benchEvaluate").checked}}
+function benchPayload(){
+ return {
+  dataset:$("benchDataset").value,
+  ids:[...$("benchTasks").querySelectorAll("input:checked")].map(i=>i.value),
+  modes:[...document.querySelectorAll('[name="benchMode"]:checked')].map(i=>i.value),
+  repeats:Number($("benchRepeats").value),
+  workers:Number($("benchWorkers").value),
+  corpus:$("benchCorpus").value,
+  ablation:$("benchAblation").value||undefined,
+  evaluate:$("benchEvaluate").checked
+ };
+}
 $("startBench").onclick=async()=>{$("benchError").textContent="";const body=benchPayload();if(!body.ids.length){$("benchError").textContent="Выберите хотя бы одну задачу";return}$("startBench").disabled=true;try{await api("/api/bench",body);toast("Сравнение добавлено в очередь");await refresh()}catch(e){$("benchError").textContent=e.message}finally{$("startBench").disabled=false}};
 $("prepareCorpus").onclick=async()=>{const body=benchPayload();$("prepareCorpus").disabled=true;try{await api("/api/prepare",{dataset:body.dataset,ids:body.ids.length?body.ids:undefined});toast("Сбор общего корпуса добавлен в очередь");await refresh()}catch(e){toast(e.message)}finally{$("prepareCorpus").disabled=false}};
 function comparisonTable(rows){const wrap=node("div",undefined,"table-scroll"),table=node("table",undefined,"comparison-table"),head=node("tr");for(const label of ["Архитектура","Запусков","Завершены","Автооценка","avg@3","p95, с","Цена успеха","Среднее время, с","Средняя стоимость","Cache hit"])head.append(node("th",label));const thead=node("thead");thead.append(head);table.append(thead);const tbody=node("tbody");for(const r of rows){const tr=node("tr");for(const value of [modeText(r.mode),r.runs,r.execution_completed,r.quality_pass_rate==null?"Не оценено":pct(r.quality_pass_rate),r.avg_at_3==null?"—":pct(r.avg_at_3),fmt(r.p95_seconds,1),money(r.solver_cost_per_success_usd),fmt(r.mean_seconds,1),money(r.mean_cost_usd),pct(r.known_weighted_cache_hit_fraction)])tr.append(node("td",String(value)));tbody.append(tr)}table.append(tbody);wrap.append(table);return wrap}
 function renderBatches(){const signature=JSON.stringify(state.batches);if(state.batchSignature===signature)return;state.batchSignature=signature;const list=$("batchList");list.replaceChildren();if(!state.batches.length)list.append(empty("Здесь появятся результаты сравнения. Начните с трёх задач и двух повторов."));for(const batch of state.batches){const card=node("div",undefined,"batch-card"),head=node("div",undefined,"batch-card-head");head.append(node("button",(batch.dataset||"Набор")+" · "+batch.finished_runs+" / "+batch.planned_runs+" эпизодов","batch-card-title text-button"),node("span",labels[batch.state]||batch.state,"tag"));card.append(head,node("div",batch.id+" · "+(batch.retrieval==="frozen"?"Фиксированный корпус":"Живые источники"),"batch-card-meta"),comparisonTable(batch.rows));card.onclick=()=>loadBatch(batch.id).catch(e=>toast(e.message));list.append(card)}}
-async function loadBatch(id,scroll=true){state.batch=id;const {batch,summary}=await api("/api/batches/"+id),view=$("batchDetail");view.replaceChildren();view.className="surface batch-detail";view.append(node("h2","Результаты по задачам"),node("p",batch.limits||"","muted small"));if(summary.rows)view.append(comparisonTable(summary.rows));view.append(node("p","Автооценка модели требует ручной проверки. Статус «готово» означает завершение выполнения.","muted small"));for(const result of batch.results){const row=node("div",undefined,"batch-result"),button=node("button",result.task_id+" · "+result.mode+" · повтор "+result.repeat);button.onclick=()=>location.hash="run="+result.run_id;row.append(button,node("span",labels[result.state]||result.state,"tag"));if(result.quality)row.append(node("span",{passed:"Автооценка: пройдена",failed:"Автооценка: не пройдена",grading_failed:"Ошибка оценщика",not_evaluated:"Не оценено"}[result.quality]||result.quality,"tag"));view.append(row)}const regrade=node("button","Переоценить по новым критериям · API","primary-button");regrade.style.marginTop="18px";regrade.onclick=async()=>{regrade.disabled=true;try{await api("/api/eval",{batch:id,force:true});toast("Платная переоценка добавлена в очередь. Предыдущие оценки сохранены.");await refresh()}catch(e){toast(e.message)}finally{regrade.disabled=false}};view.append(regrade);if(scroll)view.scrollIntoView({behavior:"smooth",block:"start"})}
+async function loadBatch(id,scroll=true){state.batch=id;const {batch,summary}=await api("/api/batches/"+id),view=$("batchDetail");view.replaceChildren();view.className="surface batch-detail";view.append(node("h2","Результаты по задачам"),node("p",batch.limits||"","muted small"));if(batch.workers)view.append(node("p","До "+batch.workers+" одновременных запусков в серии","muted small"));if(summary.rows)view.append(comparisonTable(summary.rows));view.append(node("p","Автооценка модели требует ручной проверки. Статус «готово» означает завершение выполнения.","muted small"));for(const result of batch.results){const row=node("div",undefined,"batch-result"),button=node("button",result.task_id+" · "+result.mode+" · повтор "+result.repeat);button.onclick=()=>location.hash="run="+result.run_id;row.append(button,node("span",labels[result.state]||result.state,"tag"));if(result.quality)row.append(node("span",{passed:"Автооценка: пройдена",failed:"Автооценка: не пройдена",grading_failed:"Ошибка оценщика",not_evaluated:"Не оценено"}[result.quality]||result.quality,"tag"));view.append(row)}const regrade=node("button","Переоценить по новым критериям · API","primary-button");regrade.style.marginTop="18px";regrade.onclick=async()=>{regrade.disabled=true;try{await api("/api/eval",{batch:id,force:true});toast("Платная переоценка добавлена в очередь. Предыдущие оценки сохранены.");await refresh()}catch(e){toast(e.message)}finally{regrade.disabled=false}};view.append(regrade);if(scroll)view.scrollIntoView({behavior:"smooth",block:"start"})}
 $("refreshBatches").onclick=()=>refresh().catch(e=>toast(e.message));
-function renderJobs(){const jobs=state.jobs.filter(j=>j&&(["queued","running"].includes(j.state)||j.state==="failed"&&!state.dismissedJobs?.has(j.run_id)));$("jobs").replaceChildren();for(const job of jobs){const row=node("div",undefined,"job"),info=node("div",undefined,"job-info");const names={benchmark:"Сравнение архитектур",preparation:"Сбор общего корпуса",diagnostics:"Проверка подключений",evaluation:"Переоценка ответов"};info.append(node("strong",(names[job.kind]||job.kind)+" · "+(labels[job.state]||job.state)));let text=job.phase==="evaluation"?"Слепая оценка ответов":job.current?job.current.task_id+" · "+job.current.mode+" · повтор "+job.current.repeat:"Задача выполняется по очереди";if(job.total!=null)text+=" · "+job.completed+" / "+job.total;info.append(node("small",text));if(job.total){const progress=node("div",undefined,"job-progress"),bar=node("i");bar.style.width=(100*job.completed/job.total)+"%";progress.append(bar);info.append(progress)}if(job.state==="failed"){info.append(node("small",job.error||"Подробности в журнале задания","diagnostic-error"));const dismiss=node("button","Скрыть","quiet-button");dismiss.onclick=()=>{state.dismissedJobs??=new Set();state.dismissedJobs.add(job.run_id);renderJobs()};row.append(info,dismiss);$("jobs").append(row);continue}row.append(info);if(job.kind==="benchmark"){const stop=node("button","Остановить после эпизода","quiet-button");stop.onclick=async()=>{await api("/api/jobs/"+job.run_id+"/cancel",{});stop.disabled=true;stop.textContent="Остановка запрошена"};row.append(stop)}$("jobs").append(row)}}
+function renderJobs(){const jobs=state.jobs.filter(j=>j&&(["queued","running"].includes(j.state)||j.state==="failed"&&!state.dismissedJobs?.has(j.run_id)));$("jobs").replaceChildren();for(const job of jobs){const row=node("div",undefined,"job"),info=node("div",undefined,"job-info");const names={benchmark:"Сравнение архитектур",preparation:"Сбор общего корпуса",diagnostics:"Проверка подключений",evaluation:"Переоценка ответов"};info.append(node("strong",(names[job.kind]||job.kind)+" · "+(labels[job.state]||job.state)));const evaluating=job.phase==="evaluation";
+ let text=evaluating?"Слепая оценка ответов":job.current?"Завершён "+job.current.task_id+" · "+modeText(job.current.mode)+" · повтор "+job.current.repeat:job.state==="queued"?"Ожидает запуска":"Выполняется";
+ if(job.total!=null&&!evaluating)text+=" · "+job.completed+" / "+job.total;
+ if(job.state==="running"&&job.parameters?.workers>1)text+=" · до "+job.parameters.workers+" одновременно";
+ info.append(node("small",text));if(job.total&&!evaluating){const progress=node("div",undefined,"job-progress"),bar=node("i");bar.style.width=(100*job.completed/job.total)+"%";progress.append(bar);info.append(progress)}if(job.state==="failed"){info.append(node("small",job.error||"Подробности в журнале задания","diagnostic-error"));const dismiss=node("button","Скрыть","quiet-button");dismiss.onclick=()=>{state.dismissedJobs??=new Set();state.dismissedJobs.add(job.run_id);renderJobs()};row.append(info,dismiss);$("jobs").append(row);continue}row.append(info);if(job.kind==="benchmark"){const stop=node("button","Остановить после текущих","quiet-button");stop.onclick=async()=>{await api("/api/jobs/"+job.run_id+"/cancel",{});stop.disabled=true;stop.textContent="Остановка запрошена"};row.append(stop)}$("jobs").append(row)}}
 async function loadDiagnostics(){state.diagnostics=await api("/api/diagnostics");const previous=$("doctorReports").value;$("doctorReports").replaceChildren();for(const item of state.diagnostics){const option=node("option",item.name);option.value=item.name;$("doctorReports").append(option)}if(state.diagnostics.some(d=>d.name===previous))$("doctorReports").value=previous;renderDiagnostics();renderSystem()}
 function renderSystem(){const h=state.health||{};$("systemInfo").replaceChildren();for(const [label,value] of [["Модель",h.model||"—"],["Общий бюджет",h.limits?String(h.limits.model_calls)+" вызовов · "+String(h.limits.episode_seconds)+" с":"Не указан"],["Ключ модели",h.model_key_configured?"Задан":"Не задан"],["Ключ поиска и чтения",h.web_key_configured?"Задан":"Не задан"]]){const n=node("div",undefined,"system-item");n.append(node("small",label),node("strong",value));$("systemInfo").append(n)}}
 function renderDiagnostics(){const selected=state.diagnostics.find(d=>d.name===$("doctorReports").value);$("doctorResults").replaceChildren();if(!selected){$("doctorResults").append(empty("Проверок пока нет. Запустите диагностику подключений."));return}const report=selected.report;if(report.recorded)$("doctorResults").append(node("div","Записанные наблюдения пользователя. Для текущего состояния выполните новую проверку.","notice"));for(const probe of report.probes){const row=node("div",undefined,"diagnostic-row"),head=node("div",undefined,"diagnostic-row-head"),good=probe.state==="ok";head.append(node("span",undefined,"status-dot"+(good?"":" bad")),node("strong",probe.name),node("span",probe.state,"tag"+(good?" good":" warn")),node("span",probe.total_seconds!=null?fmt(probe.total_seconds,2)+" с":"—","muted small"));row.append(head);if(probe.url)row.append(node("div",probe.url,"domain"));if(probe.error)row.append(node("div",probe.error,"diagnostic-error"));$("doctorResults").append(row)}}
@@ -278,11 +434,14 @@ async function refresh(){
    if(state.batch)await loadBatch(state.batch,false);
    state.runDone=false;
   }
-  if(state.run&&state.view==="research")await pollSelectedRun();
+  if(state.run&&state.view==="research"){
+   await pollSelectedRun();
+   if(!$("chatTab").hidden&&(!state.chat?.thread||state.chat.thread.busy||state.chat.pendingId))await loadChat();
+  }
  }catch(error){renderConnection(false);throw error}
  finally{state.polling=false}
 }
-(async()=>{try{state.health=await api("/api/health");$("profileText").textContent=state.health.model;document.querySelector(".version-link").textContent="v"+state.health.version;renderConnection(true);if(!state.health.model_key_configured){$("globalNotice").hidden=false;$("globalNotice").textContent="Для новых исследований задайте ключ в .env. Просмотр сохранённых исследований, источников и интерфейса доступен без API-вызовов."}await loadCatalog();await refresh();await route();renderSystem()}catch(e){renderConnection(false);toast(e.message)}})();
+(async()=>{try{state.health=await api("/api/health");document.querySelector('[data-tab="chat"]').hidden=!state.health.research_chat;$("profileText").textContent=state.health.model;document.querySelector(".version-link").textContent="v"+state.health.version;renderConnection(true);if(!state.health.model_key_configured){$("globalNotice").hidden=false;$("globalNotice").textContent="Для новых исследований задайте ключ в .env. Просмотр сохранённых исследований, источников и интерфейса доступен без API-вызовов."}await loadCatalog();await refresh();await route();renderSystem()}catch(e){renderConnection(false);toast(e.message)}})();
 setInterval(()=>refresh().catch(()=>{}),2000);
 
 function renderCoordination(board,id){

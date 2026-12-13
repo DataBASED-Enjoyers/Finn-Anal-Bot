@@ -7,6 +7,7 @@ import socket
 import ssl
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 import urllib.error
@@ -50,7 +51,8 @@ class RuntimeTests(unittest.TestCase):
                             message = owner.model_script(data)
                         elif "blind evaluator" in system:
                             content = json.dumps({"task_correct": True, "facts_score": 4, "citations_score": 4,
-                                "numeric_values": {"revenue_billion_rub": 4642.034}, "critical_errors": [], "reason": "protocol fixture"})
+                                "numeric_values": {"revenue_2025": 4642.034, "revenue_growth": 18.8},
+                                "critical_errors": [], "reason": "protocol fixture"})
                             message = {"role": "assistant", "content": content}
                         elif data.get("tools") and not owner.early_ready and not any(m["role"] == "tool" for m in data["messages"]) and "researcher_memos" not in data["messages"][-1].get("content", ""):
                             message = {"role": "assistant", "content": None, "tool_calls": [
@@ -370,6 +372,76 @@ class RuntimeTests(unittest.TestCase):
             evaluate_batch(self.settings, batch, self.runs)
         self.assertEqual(before, len(self.observed))
 
+    def test_web_benchmark_parallelizes_episodes_and_judging(self):
+        corpus = self.root / "parallel-corpus.json"
+        corpus.write_text(json.dumps({"schema": 1, "task_ids": ["RF05"], "documents": [
+            {"url": "https://example.org/x5", "title": "X5 revenue", "text": "X5 revenue 4642.034"}]}))
+        catalog = [{"id": "fixture", "path": str(corpus)}]
+        barriers = {phase: threading.Barrier(2, timeout=2) for phase in ("solver", "judge")}
+        arrivals = dict.fromkeys(barriers, 0)
+        overlaps = dict.fromkeys(barriers, 0)
+        lock = threading.Lock()
+        real_chat = Client.chat
+
+        def chat(client, messages, tools=None, actor="single", *args, **kwargs):
+            phase = "judge" if actor == "judge" else "solver"
+            with lock:
+                arrivals[phase] += 1
+                wait_for_peer = arrivals[phase] <= 2
+            if wait_for_peer:
+                try:
+                    barriers[phase].wait()
+                except threading.BrokenBarrierError:
+                    pass
+                else:
+                    with lock:
+                        overlaps[phase] += 1
+            return real_chat(client, messages, tools, actor, *args, **kwargs)
+
+        server = make_server(self.settings, self.runs, 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        base = f"http://127.0.0.1:{server.server_port}"
+
+        def submit(payload):
+            request = urllib.request.Request(base + "/api/bench", data=json.dumps(payload).encode(),
+                                             headers={"Content-Type": "application/json"})
+            with opener.open(request, timeout=5) as response:
+                self.assertEqual(response.status, 202)
+                return json.load(response)["job_id"]
+
+        try:
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                submit({"workers": 9})
+            self.assertEqual(caught.exception.code, 400)
+            caught.exception.close()
+            with patch("finmas.webserver.corpus_catalog", return_value=catalog), \
+                    patch.object(Client, "chat", chat), contextlib.redirect_stdout(io.StringIO()):
+                job_id = submit({"dataset": "rf12", "ids": ["RF05"], "modes": ["workflow"],
+                                 "corpus": "fixture", "repeats": 3, "workers": 2, "evaluate": True})
+                server.worker.shutdown(wait=True)
+        finally:
+            server.shutdown()
+            server.server_close()
+            server.worker.shutdown(wait=True)
+
+        job = json.loads((self.runs / "jobs" / job_id / "run.json").read_bytes())
+        self.assertEqual(job["state"], "completed", job.get("error"))
+        self.assertEqual(job["parameters"]["workers"], 2)
+        self.assertEqual(overlaps, {"solver": 2, "judge": 2})
+        self.assertEqual(arrivals["judge"], 3)
+        batch = self.runs / "batches" / job["result"]["batch_id"]
+        manifest = json.loads((batch / "batch.json").read_bytes())
+        self.assertEqual(manifest["workers"], 2)
+        self.assertEqual(sorted(item["repeat"] for item in manifest["results"]), [1, 2, 3])
+        summary = json.loads((batch / "summary.json").read_bytes())
+        row = summary["rows"][0]
+        self.assertEqual(row["avg_at_3"], 1)
+        runs = [json.loads((self.runs / item["run_id"] / "run.json").read_bytes())
+                for item in manifest["results"]]
+        self.assertAlmostEqual(row["solver_cost_per_success_usd"],
+                               sum(item["metrics"]["cost_usd"] for item in runs) / 3)
+
     def test_truncated_judge_is_unknown_quality_even_if_json_parses(self):
         corpus = self.root / "judge-corpus.json"
         corpus.write_text(json.dumps({"schema": 1, "task_ids": ["RF05"], "documents": [{"url": "https://example.org/x5", "title": "X5 revenue", "text": "X5 revenue 4642.034"}]}))
@@ -393,6 +465,84 @@ class RuntimeTests(unittest.TestCase):
                 analyst = [e for e in events if e["kind"] == "http_started" and e.get("actor") == "analyst"]
                 self.assertTrue(analyst)
                 self.assertNotIn("researcher_memos", json.dumps(analyst[0]["payload"]))
+
+    def test_research_chat_preserves_thread_context_cutoff_and_sources(self):
+        origin = Journal(self.runs, self.settings, {"question": "Original X5 research question", "mode": "coordinated",
+                         "as_of": "2026-10-20T23:59:59+03:00", "answer_language": "ru", "retrieval": "frozen",
+                         "corpus_sha256": "old-corpus-no-longer-present"})
+        origin.write_json("sources.json", [
+            {"id": "S1", "url": "https://example.org/unrelated", "title": "Unrelated", "text": "Unrelated"},
+            {"id": "S2", "url": "https://example.org/x5", "title": "X5 revenue", "text": "X5 revenue 4642.034",
+             "source_date": "2026-03-20", "retrieval_level": "full_page"},
+        ])
+        origin.path.joinpath("draft.md").write_text("# X5 report\\n\\nOriginal reported revenue. [S2]", encoding="utf-8")
+        origin.finish(state="completed", has_article=True, validation={"cited_source_ids": ["S2"]})
+
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+        def call(server, path, body=None):
+            request = urllib.request.Request(f"http://127.0.0.1:{server.server_port}" + path,
+                                             data=json.dumps(body).encode() if body is not None else None,
+                                             headers={"Content-Type": "application/json"})
+            with opener.open(request, timeout=5) as response:
+                return json.load(response)
+
+        def wait_for_reply(server, run_id):
+            deadline = time.monotonic() + 5
+            while time.monotonic() < deadline:
+                thread = call(server, f"/api/runs/{origin.run_id}/chat")
+                if not thread["busy"] and thread["turns"][-1]["run_id"] == run_id:
+                    self.assertEqual(thread["turns"][-1]["state"], "completed", thread["turns"][-1]["error"])
+                    return thread
+                time.sleep(.02)
+            self.fail("Follow-up did not finish")
+
+        def serve():
+            server = make_server(self.settings, self.runs, 0)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+
+            def close():
+                server.shutdown()
+                server.server_close()
+                server.worker.shutdown(wait=True)
+
+            self.addCleanup(close)
+            return server
+
+        server = serve()
+        route = f"/api/runs/{origin.run_id}/chat"
+        self.assertEqual(call(server, route)["turns"], [])
+        first_question = "Что подтверждает [S2]?"
+        first = call(server, route, {"question": first_question, "after_run_id": origin.run_id})["run_id"]
+        first_thread = wait_for_reply(server, first)
+        with self.assertRaises(urllib.error.HTTPError) as stale:
+            call(server, route, {"question": first_question, "after_run_id": origin.run_id})
+        self.assertEqual(stale.exception.code, 409)
+        stale.exception.close()
+        self.assertEqual(call(server, f"/api/runs/{first}/chat"), first_thread)
+        answer = call(server, f"/api/runs/{first}/article?view=chat")
+        self.assertIn('data-source="S1"', answer["html"])
+        self.assertNotIn("sources", answer)
+
+        second = call(server, f"/api/runs/{first}/chat",
+                      {"question": "Уточни свой предыдущий вывод", "after_run_id": first})["run_id"]
+        wait_for_reply(server, second)
+        reopened = call(serve(), f"/api/runs/{second}/chat")
+        self.assertEqual(reopened["root_run_id"], origin.run_id)
+        self.assertEqual([turn["run_id"] for turn in reopened["turns"]], [first, second])
+        self.assertEqual([run["run_id"] for run in call(server, "/api/runs") if not run.get("is_recorded")],
+                         [origin.run_id])
+        result = json.loads((self.runs / second / "run.json").read_bytes())
+        self.assertEqual(result["parent_run_id"], first)
+        self.assertEqual(result["as_of"], origin.meta["as_of"])
+        self.assertEqual(result["retrieval"], "frozen")
+        self.assertEqual(result["mode"], "single")
+        self.assertTrue(result["validation"]["has_citations"])
+        payloads = [json.dumps(body, ensure_ascii=False) for path, body, _ in self.observed]
+        self.assertTrue(all(path == "/chat/completions" for path, _, _ in self.observed))
+        self.assertTrue(any('Original reported revenue. [S1]' in body for body in payloads))
+        self.assertTrue(any(first_question in body and "Уточни свой предыдущий вывод" in body
+                            and "Fixture research" in body for body in payloads))
 
     def test_local_status_server_readonly_and_cross_origin(self):
         before = len(self.observed)

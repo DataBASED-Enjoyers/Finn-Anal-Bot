@@ -9,6 +9,7 @@ import re
 from finmas_config import ROOT
 from . import __version__
 from .article import cited_source_ids, link_citations
+from .conversation import FOLLOWUP_INSTRUCTION, followup_context
 from .core import Budget, BudgetExceeded, Client, Journal, Limits, ProviderError, HTTP_CONCURRENCY, inherited_span, trace_span, utc_now
 from .tools import SCHEMAS, Tools
 from .agents import AgentCatalog, DISCARDED_HANDOFF_ISSUES, build_handoff
@@ -417,7 +418,8 @@ REVIEW_ABLATIONS = {"no-verification", "team-review", *REVIEW_EXPERIMENTS}
 
 
 def run_research(settings, question, mode="coordinated", as_of=None, language="ru", runs_root=None,
-                 task_id=None, corpus=None, ablation=None, metadata=None, journal=None, output_instruction=None):
+                 task_id=None, corpus=None, ablation=None, metadata=None, journal=None, output_instruction=None,
+                 *, previous_turns=()):
     if mode not in {"workflow", "single", "mas", "coordinated"}:
         raise ValueError("Mode must be workflow, single, mas or coordinated")
     if ablation is not None and ablation not in MAS_ABLATIONS.get(mode, ()):
@@ -438,6 +440,8 @@ def run_research(settings, question, mode="coordinated", as_of=None, language="r
     catalog = AgentCatalog()
     if output_instruction:
         catalog.report_instruction = output_instruction
+    elif previous_turns:
+        catalog.report_instruction = FOLLOWUP_INSTRUCTION
     public_config = {"profile": settings.model_name, "requested_model": settings.api_model,
                      "base_url": settings.base_url, "params": settings.params,
                      "limits": asdict(limits), "pricing": settings.pricing, "candidate_review": revision, "process_http_concurrency": HTTP_CONCURRENCY}
@@ -469,12 +473,17 @@ def run_research(settings, question, mode="coordinated", as_of=None, language="r
         client = Client(settings, budget, journal)
         client.agent_catalog = catalog
         tools = Tools(client, corpus, as_of)
+        expected_corpus = journal.meta.get("original_corpus_sha256")
+        if expected_corpus and tools.corpus_sha256 != expected_corpus:
+            raise ValueError("The original evidence corpus changed before the follow-up started")
         if mode in MAS_ABLATIONS and output_instruction is None:
             comparisons = FinancialComparisons(tools, enabled=ablation != "no-checked-calculations")
         journal.meta["corpus_sha256"] = tools.corpus_sha256
         journal.write_json("run.json", journal.meta)
         user = user_message(question, as_of, language)
         journal.event("run_started", mode=mode, ablation=ablation)
+        if previous_turns:
+            user += followup_context(tools, question, previous_turns)
         prepare_market_analyses(tools, question)
         if mode == "workflow":
             workflow_retrieval(client, tools, user, question)

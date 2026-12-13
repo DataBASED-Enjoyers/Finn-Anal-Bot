@@ -25,6 +25,8 @@ from .stability import quantile, stability
 from .timepolicy import TimePolicy
 
 
+MAX_BENCHMARK_WORKERS = 8
+
 DATASETS = {"rf12": "rf12", "fsc12": "fsc12", "dev": "fsc_dev4", "challenge": "challenge4",
             "global50": "global50", "research": "ru_research", "holdout": "defense_holdout",
             "review": "review_holdout"}
@@ -175,8 +177,8 @@ def run_benchmark(settings, dataset, ids, modes, repeats, runs_root, corpus=None
         raise ValueError("Use a compatible single MAS with --ablation, or give a mode/ablation arm in --modes")
     if (ablation in REVIEW_ABLATIONS or any(m.partition("/")[2] in REVIEW_ABLATIONS for m in modes)) and not settings.runtime.get("candidate_review"):
         raise ValueError("Review ablations require runtime.candidate_review")
-    if type(workers) is not int or not 1 <= workers <= 8:
-        raise ValueError("workers must be 1..8")
+    if type(workers) is not int or not 1 <= workers <= MAX_BENCHMARK_WORKERS:
+        raise ValueError(f"workers must be 1..{MAX_BENCHMARK_WORKERS}")
     if resume and not corpus:
         raise ValueError("Resuming requires the original frozen corpus")
     tasks = load_tasks(dataset, ids)
@@ -389,7 +391,10 @@ def evaluation_cost(run_dir):
     return total
 
 
-def evaluate_batch(settings, batch_path, runs_root, force=False, candidate=False, retry_missing=False, workers=1, verified_only=False):
+def evaluate_batch(settings, batch_path, runs_root, force=False, candidate=False, retry_missing=False,
+                   workers=1, verified_only=False, *, stop_event=None):
+    if type(workers) is not int or not 1 <= workers <= MAX_BENCHMARK_WORKERS:
+        raise ValueError(f"workers must be 1..{MAX_BENCHMARK_WORKERS}")
     batch_path = Path(batch_path)
     if batch_path.is_dir():
         batch_path /= "batch.json"
@@ -414,6 +419,8 @@ def evaluate_batch(settings, batch_path, runs_root, force=False, candidate=False
                                             "response_format": {"type": "json_object"}}) if c04 else None
 
     def evaluate_item(item):
+        if stop_event is not None and stop_event.is_set():
+            return
         gold = golds[item["task_id"]]
         anchored = c04_spec is not None and item["task_id"] == "C04"
         judge_settings = c04_settings if anchored else settings
@@ -583,8 +590,6 @@ If supplied excerpts are truncated or conflicting, do not claim complete support
             run["quality"] = "passed" if grade["passed"] is True else "failed" if grade["passed"] is False else "grading_failed"
             write_json(run_dir / "run.json", run)
         print(f"Grade: {item['task_id']} {item['mode']} · {grade['status']} · passed={grade['passed']}", flush=True)
-    if type(workers) is not int or not 1 <= workers <= 8:
-        raise ValueError("workers must be 1..8")
     if workers == 1:
         for item in batch["results"]:
             evaluate_item(item)

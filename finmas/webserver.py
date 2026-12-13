@@ -12,12 +12,13 @@ import subprocess
 import sys
 import threading
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 from finmas_config import ROOT, load_settings
 from . import __version__
 from .core import Journal, Limits, utc_now
 from .agents import AgentCatalog
-from .experiments import DATASETS, evaluate_batch, load_tasks, prepare_corpus, run_benchmark
+from .experiments import DATASETS, MAX_BENCHMARK_WORKERS, evaluate_batch, load_tasks, prepare_corpus, run_benchmark
 from .pipeline import article_markdown, run_research, MAS_ABLATIONS, REVIEW_ABLATIONS
 from .rendering import article_fragments, article_html
 from .timepolicy import TimePolicy, timestamp
@@ -29,6 +30,8 @@ def read_json(path, default=None):
     except (OSError, ValueError):
         return default
 
+
+ACTIVE_RUN_STATES = {"queued", "running"}
 
 BUILTIN_CORPORA = {
     "evidence_rf12_v1.json": ("rf12-reference-v1", "RF12 · первичные источники"),
@@ -71,12 +74,15 @@ def make_server(settings, runs_root, port=8000):
     worker = ThreadPoolExecutor(max_workers=1)
     assets = Path(__file__).with_name("web")
     cancels = {}
+    active_research = set()
+    chat_lock = threading.Lock()
     example = ROOT / "examples/recorded_single"
 
     def locate(run_id):
         return example if run_id == "example-single" else root / run_id
 
     def run_view(directory, run_id, detail=True):
+        active = run_id in active_research
         run = read_json(directory / "run.json", {})
         if not run:
             return None
@@ -86,6 +92,9 @@ def make_server(settings, runs_root, port=8000):
         if run_id == "example-single":
             notices.append("Записанный реальный Single v0.3. Содержит обрезку и нарушение даты; не является результатом исправленной версии.")
         state = run.get("state")
+        if run.get("thread_root_id") and state in ACTIVE_RUN_STATES and not active:
+            run["state"] = state = "interrupted"
+            notices.append("Уточнение прервано. Можно отправить вопрос снова.")
         if run.get("error"):
             notices.append(run["error"])
         final_actor = {"mas": "analyst", "coordinated": "coordinator", "single": "single", "workflow": "workflow"}.get(run.get("mode"))
@@ -130,6 +139,74 @@ def make_server(settings, runs_root, port=8000):
         if value is None:
             raise ValueError("Корпус не найден; обновите список")
         return Path(value["path"])
+
+    def submit_research(selected, journal, corpus, *, previous_turns=(), saved_evidence=None):
+        active_research.add(journal.run_id)
+
+        def execute():
+            try:
+                local_corpus = corpus
+                if saved_evidence is not None:
+                    journal.write_json("saved_evidence.json", saved_evidence)
+                    local_corpus = journal.path / "saved_evidence.json"
+                run = journal.meta
+                run_research(selected, run["question"], run["mode"], run["as_of"], run["answer_language"],
+                             root, task_id=run.get("task_id"), corpus=local_corpus, ablation=run.get("ablation"),
+                             journal=journal, previous_turns=previous_turns)
+            except Exception as error:
+                journal.event("run_error", error=selected.redact(error))
+                journal.finish(state="failed", error=selected.redact(error))
+            finally:
+                active_research.discard(journal.run_id)
+
+        try:
+            worker.submit(execute)
+        except RuntimeError:
+            active_research.discard(journal.run_id)
+            journal.finish(state="interrupted")
+            raise
+
+    def chat_thread(run_id):
+        directory = locate(run_id)
+        opened = read_json(directory / "run.json")
+        if not opened or not opened.get("question"):
+            return None
+        origin_id = opened.get("thread_root_id") or run_id
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", origin_id):
+            return None
+        original = read_json(locate(origin_id) / "run.json") if origin_id != run_id else opened
+        if not original or not original.get("question"):
+            return None
+        origin = {**original, "run_id": origin_id}
+        turns = []
+        for path in root.glob(f"chat-{origin_id}-*/run.json"):
+            record = read_json(path)
+            if record and record.get("thread_root_id") == origin_id:
+                turns.append({**record, "run_id": path.parent.name})
+        turns.sort(key=lambda turn: (turn.get("created_at", ""), turn["run_id"]))
+        return origin, turns
+
+    def public_chat(origin, turns, active):
+        busy = origin.get("state") in ACTIVE_RUN_STATES or any(turn["run_id"] in active for turn in turns)
+        messages = []
+        for turn in turns:
+            item = {key: turn.get(key) for key in ("run_id", "question", "state", "has_article", "error", "created_at")}
+            if item["state"] in ACTIVE_RUN_STATES and item["run_id"] not in active:
+                item["state"] = "interrupted"
+            messages.append(item)
+        return {"root_run_id": origin["run_id"], "turns": messages, "busy": busy,
+                "as_of": origin.get("as_of")}
+
+    def chat_corpus(origin):
+        if origin.get("retrieval") != "frozen" and not origin.get("corpus_sha256") and origin["run_id"] != "example-single":
+            return None, None, None
+        expected = origin.get("corpus_sha256")
+        match = next((entry for entry in corpus_catalog() if (
+            entry["sha256"] == expected if expected else entry["id"] == origin.get("corpus_id"))), None)
+        if match:
+            return Path(match["path"]), match["sha256"], None
+        sources = read_json(locate(origin["run_id"]) / "sources.json", [])
+        return None, None, {"schema": 1, "documents": sources}
 
     def queue(kind, parameters, operation):
         journal = Journal(root / "jobs", settings, {"kind": kind, "state": "queued", "parameters": parameters})
@@ -195,7 +272,7 @@ def make_server(settings, runs_root, port=8000):
                 return self.send(200, (assets / name).read_bytes(), "application/javascript; charset=utf-8" if name.endswith(".js") else "text/css; charset=utf-8")
             if path == "/api/health":
                 return self.send(200, {"status": "ok", "version": __version__, "at": utc_now(), "profile": settings.model_name,
-                    "model": settings.api_model, "model_key_configured": bool(settings.api_key), "web_key_configured": bool(settings.web_api_key),
+                    "model": settings.api_model, "research_chat": True, "model_key_configured": bool(settings.api_key), "web_key_configured": bool(settings.web_api_key),
                     "limits": asdict(Limits.from_settings(settings))})
             if path == "/api/examples":
                 return self.send(200, load_tasks("rf12"))
@@ -207,10 +284,14 @@ def make_server(settings, runs_root, port=8000):
                     "corpora": [{k:v for k,v in c.items() if k != "path"} for c in corpus_catalog()]})
             if path == "/api/runs":
                 values = []
-                for file in sorted(root.glob("*/run.json"), reverse=True)[:100]:
+                for file in sorted(root.glob("*/run.json"), reverse=True):
+                    if file.parent.name.startswith("chat-"):
+                        continue
                     value = run_view(file.parent, file.parent.name, detail=False)
                     if value and value.get("question"):
                         values.append(value)
+                        if len(values) == 100:
+                            break
                 if (example / "run.json").exists():
                     values.append(run_view(example, "example-single", detail=False))
                 return self.send(200, values)
@@ -242,6 +323,15 @@ def make_server(settings, runs_root, port=8000):
                 for result in batch.get("results", []):
                     result["quality"] = read_json(root / result["run_id"] / "run.json", {}).get("quality")
                 return self.send(200, {"batch": batch, "summary": read_json(directory / "summary.json", {})})
+            match = re.fullmatch(r"/api/runs/([A-Za-z0-9_-]+)/chat", path)
+            if match:
+                with chat_lock:
+                    active = active_research.copy()
+                    found = chat_thread(match[1])
+                    if found is None:
+                        return self.send(404, {"error": "Исследование не найдено"})
+                    result = public_chat(*found, active)
+                return self.send(200, result)
             match = re.fullmatch(r"/api/runs/([A-Za-z0-9_-]+)(/article)?", path)
             if match:
                 directory = locate(match[1])
@@ -255,6 +345,8 @@ def make_server(settings, runs_root, port=8000):
                     for source in sources:
                         source.update(policy.assess(source))
                     fragments = article_fragments(report, sources)
+                    if parse_qs(parsed.query).get("view") == ["chat"]:
+                        return self.send(200, {"html": fragments["html"]})
                     return self.send(200, {**fragments, "sources": sources, "run": run})
                 after = max(0, int(parse_qs(parsed.query).get("after", ["0"])[0]))
                 events = []
@@ -321,6 +413,36 @@ def make_server(settings, runs_root, port=8000):
                 if event:
                     event.set()
                 return self.send(200, {"cancel_requested": bool(event)})
+            match = re.fullmatch(r"/api/runs/([A-Za-z0-9_-]+)/chat", self.path)
+            if match:
+                question = data.get("question")
+                if not isinstance(question, str) or not 0 < len(question.strip()) <= 12000:
+                    raise ValueError("Введите уточнение длиной от 1 до 12 000 символов")
+                with chat_lock:
+                    active = active_research.copy()
+                    found = chat_thread(match[1])
+                    if found is None:
+                        return self.send(404, {"error": "Исследование не найдено"})
+                    origin, turns = found
+                    thread = public_chat(origin, turns, active)
+                    previous = turns[-1] if turns else origin
+                    if thread["busy"]:
+                        return self.send(409, {"error": "Дождитесь текущего ответа в чате"})
+                    if data.get("after_run_id") != previous["run_id"]:
+                        return self.send(409, {"error": "В чате появились новые сообщения. Проверьте историю и отправьте уточнение."})
+                    selected = profile({})
+                    corpus, digest, saved = chat_corpus(origin)
+                    run_id = "chat-" + origin["run_id"] + "-" + uuid4().hex[:12]
+                    journal = Journal(root, selected, {
+                        "question": question.strip(), "mode": "single", "answer_language": origin.get("answer_language") or "ru",
+                        "as_of": origin.get("as_of") or origin.get("created_at") or utc_now(), "task_id": origin.get("task_id"),
+                        "retrieval": "frozen" if corpus is not None or saved is not None else "live",
+                        "original_corpus_sha256": digest, "thread_root_id": origin["run_id"],
+                        "parent_run_id": previous["run_id"], "state": "queued", "quality": "not_evaluated",
+                    }, run_id=run_id)
+                    prior = [(locate(turn["run_id"]), turn) for turn in [origin, *turns[-3:]]]
+                    submit_research(selected, journal, corpus, previous_turns=prior, saved_evidence=saved)
+                return self.send(202, {"run_id": journal.run_id})
             if self.path == "/api/runs":
                 question, mode = data.get("question", "").strip(), data.get("mode", "coordinated")
                 language, variant = data.get("language", "ru"), data.get("ablation") or None
@@ -339,16 +461,12 @@ def make_server(settings, runs_root, port=8000):
                 journal = Journal(root, selected, {"question": question, "mode": mode, "answer_language": language,
                     "as_of": cutoff, "ablation": variant, "corpus_id": corpus_id, "retrieval": "frozen" if corpus else "live",
                     "state": "queued", "quality": "not_evaluated"})
-                def execute():
-                    try:
-                        run_research(selected, question, mode, cutoff, language, root,
-                                     corpus=corpus, ablation=variant, journal=journal)
-                    except Exception as error:
-                        journal.event("run_error", error=selected.redact(error))
-                        journal.finish(state="failed", error=selected.redact(error))
-                worker.submit(execute)
+                submit_research(selected, journal, corpus)
                 return self.send(202, {"run_id": journal.run_id})
             if self.path == "/api/bench":
+                workers = data.get("workers", 1)
+                if type(workers) is not int or not 1 <= workers <= MAX_BENCHMARK_WORKERS:
+                    raise ValueError(f"Число параллельных запусков должно быть от 1 до {MAX_BENCHMARK_WORKERS}")
                 selected = profile(data)
                 dataset, ids = data.get("dataset", "rf12"), data.get("ids") or None
                 if dataset not in DATASETS:
@@ -368,13 +486,17 @@ def make_server(settings, runs_root, port=8000):
                         job.meta.update(batch_id=batch["id"], completed=len(batch["results"]), total=len(batch["plan"]), current=batch.get("current"))
                         job.write_json("run.json", job.meta)
                     batch = run_benchmark(selected, dataset, ids, modes, repeats, root, corpus,
-                                          ablation=data.get("ablation") or None, on_progress=progress, stop_event=stop)
+                                          ablation=variant or None, on_progress=progress, stop_event=stop,
+                                          workers=workers)
                     if data.get("evaluate") and not stop.is_set():
                         job.meta["phase"] = "evaluation"
                         job.write_json("run.json", job.meta)
-                        evaluate_batch(selected, batch, root)
+                        evaluate_batch(selected, batch, root, workers=workers, stop_event=stop)
                     return {"batch_id": batch.name}
-                job_id = queue("benchmark", {"dataset": dataset, "tasks": len(tasks), "episodes": len(tasks)*len(modes)*repeats, "evaluate": bool(data.get("evaluate"))}, operation)
+                job_id = queue("benchmark", {
+                    "dataset": dataset, "tasks": len(tasks), "episodes": len(tasks) * len(modes) * repeats,
+                    "evaluate": bool(data.get("evaluate")), "workers": workers,
+                }, operation)
                 return self.send(202, {"job_id": job_id})
             if self.path == "/api/eval":
                 selected = profile(data)
