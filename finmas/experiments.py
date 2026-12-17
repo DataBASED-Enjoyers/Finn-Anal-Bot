@@ -25,11 +25,11 @@ from .stability import quantile, stability
 from .timepolicy import TimePolicy
 
 
-MAX_BENCHMARK_WORKERS = 8
+MAX_BENCHMARK_WORKERS = 12
 
 DATASETS = {"rf12": "rf12", "fsc12": "fsc12", "dev": "fsc_dev4", "challenge": "challenge4",
             "global50": "global50", "research": "ru_research", "holdout": "defense_holdout",
-            "review": "review_holdout"}
+            "review": "review_holdout", "dependency": "dependency12"}
 
 
 def load_tasks(dataset, ids=None):
@@ -261,7 +261,9 @@ def run_benchmark(settings, dataset, ids, modes, repeats, runs_root, corpus=None
         print(f"[{index+1}/{len(plan)}] {task['id']} {item['mode']} repeat={item['repeat']}", flush=True)
         run = run_research(settings, task["question"], mode, task["as_of"], task.get("answer_language", "ru"),
                            runs_root, task["id"], corpus, arm or ablation,
-                           metadata={"batch_id": report["id"], "repeat": item["repeat"], "experiment_mode": item["mode"]},
+                           metadata={"batch_id": report["id"], "repeat": item["repeat"], "experiment_mode": item["mode"],
+                                     "pair_plans": (mode == "coordinated" and arm in {"planner", "planner-no-dependencies"}
+                                                    and {"coordinated/planner", "coordinated/planner-no-dependencies"} <= set(modes))},
                            output_instruction=task.get("answer_format"))
         return {**{k: run[k] for k in ("run_id", "task_id", "state", "repeat")}, "mode": item["mode"]}
 

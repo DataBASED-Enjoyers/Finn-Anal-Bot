@@ -44,7 +44,7 @@ class AgentCatalog:
                 self.files[path.relative_to(self.root).as_posix()] = path.read_text(encoding="utf-8")
             if any(k in self.roles or v not in self.roles for k, v in self.aliases.items()):
                 raise ValueError("invalid role aliases")
-            for name in ["common.md", "coordinator.md", "handoff.md"]:
+            for name in ["common.md", "coordinator.md", "handoff.md", "planner.md"]:
                 self.files["agents/" + name] = (directory / name).read_text(encoding="utf-8")
             for name in ["brief.md", "research.md", "visuals.md"]:
                 self.files["report_templates/" + name] = (self.root / "report_templates" / name).read_text(encoding="utf-8")

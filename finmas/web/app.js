@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const state={view:"research",run:null,currentRun:null,runSelection:0,runDone:false,after:0,events:[],sources:[],articleKey:null,health:null,catalog:{tasks:{},corpora:[]},runs:[],jobs:[],batches:[],diagnostics:[],polling:false,batch:null};
 const labels={completed:"Готово",partial:"Отчёт неполон",failed:"Ошибка",running:"В работе",queued:"В очереди",interrupted:"Прервано",cancelled:"Остановлено",not_evaluated:"Не оценено",passed:"Автооценка пройдена"};
 const modeLabels={workflow:"Workflow",single:"Single",mas:"MAS fixed",coordinated:"Blackboard"};
-const ablationLabels={"no-delegation":"Без делегирования","no-events":"Без исследователя событий","no-messages":"Без записок","no-verification":"Без независимой рецензии","team-review":"Рецензия после делегирования","no-checked-calculations":"Без проверяемого расчёта","thinking-writer":"Thinking при сборке","review-3600":"Рецензия до 3 600 токенов","legacy-review-fallback":"Старая обработка обрыва, 2 400 токенов","legacy-review-fallback-3600":"Старая обработка обрыва, 3 600 токенов"};
+const ablationLabels={"planner":"Планирование","planner-no-dependencies":"План без зависимостей","no-delegation":"Без делегирования","no-events":"Без исследователя событий","no-messages":"Без записок","no-verification":"Без независимой рецензии","team-review":"Рецензия после делегирования","no-checked-calculations":"Без проверяемого расчёта","thinking-writer":"Thinking при сборке","review-3600":"Рецензия до 3 600 токенов","legacy-review-fallback":"Старая обработка обрыва, 2 400 токенов","legacy-review-fallback-3600":"Старая обработка обрыва, 3 600 токенов"};
 function modeText(value){const [mode,ablation]=String(value||"").split("/");return [modeLabels[mode]||mode,ablationLabels[ablation]||ablation].filter(Boolean).join(" · ")}
 function httpLink(value){try{const url=new URL(value);return ["https:","http:"].includes(url.protocol)&&!url.username&&!url.password?url.href:null}catch{return null}}
 function moscowDate(value){
@@ -381,7 +381,7 @@ function renderCorpora(){
  const available=state.catalog.corpora.filter(c=>ids.length&&ids.every(id=>c.task_ids.includes(id)));
  $("benchCorpus").replaceChildren();
  for(const corpus of available){const o=node("option",corpus.name+" · "+corpus.documents+" источников");o.value=corpus.id;$("benchCorpus").append(o)}
- const fixed=["holdout","review"].includes(dataset);
+ const fixed=["holdout","review","dependency"].includes(dataset);
  const live=node("option","Живой поиск · исследовательское сравнение");live.value="live";$("benchCorpus").append(live);
  if(available.some(c=>c.id===current)||!fixed&&current==="live")$("benchCorpus").value=current;
  $("prepareCorpus").hidden=fixed;
@@ -399,6 +399,7 @@ function benchPayload(){
   modes:[...document.querySelectorAll('[name="benchMode"]:checked')].map(i=>i.value),
   repeats:Number($("benchRepeats").value),
   workers:Number($("benchWorkers").value),
+  extended_budget:$("extendedBudget").checked,
   corpus:$("benchCorpus").value,
   ablation:$("benchAblation").value||undefined,
   evaluate:$("benchEvaluate").checked

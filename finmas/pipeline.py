@@ -411,7 +411,7 @@ REVIEW_EXPERIMENTS = {
 }
 MAS_ABLATIONS = {
     "mas": {"no-events", "no-messages", "no-verification", "no-checked-calculations", "thinking-writer"},
-    "coordinated": {"no-delegation", "no-events", "no-messages", "no-verification", "team-review",
+    "coordinated": {"planner", "planner-no-dependencies", "no-delegation", "no-events", "no-messages", "no-verification", "team-review",
                     "no-checked-calculations", "thinking-writer", *REVIEW_EXPERIMENTS},
 }
 REVIEW_ABLATIONS = {"no-verification", "team-review", *REVIEW_EXPERIMENTS}
@@ -495,7 +495,11 @@ def run_research(settings, question, mode="coordinated", as_of=None, language="r
             report = agent(client, tools, user, "single", FINAL, budget.phase_model_limit, final=True)
         elif mode == "coordinated":
             from .coordinator import Coordinator
-            coordinator = Coordinator(client, tools, user, as_of, language, ablation, comparisons)
+            coordinator_type = Coordinator
+            if ablation in {"planner", "planner-no-dependencies"}:
+                from .planner import PlannedCoordinator
+                coordinator_type = PlannedCoordinator
+            coordinator = coordinator_type(client, tools, user, as_of, language, ablation, comparisons)
             report = coordinator.run()
             research_context = coordinator.writer_context
         else:

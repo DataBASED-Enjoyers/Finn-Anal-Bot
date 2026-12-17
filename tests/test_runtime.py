@@ -412,7 +412,7 @@ class RuntimeTests(unittest.TestCase):
 
         try:
             with self.assertRaises(urllib.error.HTTPError) as caught:
-                submit({"workers": 9})
+                submit({"workers": 13})
             self.assertEqual(caught.exception.code, 400)
             caught.exception.close()
             with patch("finmas.webserver.corpus_catalog", return_value=catalog), \

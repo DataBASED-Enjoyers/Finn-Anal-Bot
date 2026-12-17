@@ -36,6 +36,7 @@ ACTIVE_RUN_STATES = {"queued", "running"}
 BUILTIN_CORPORA = {
     "evidence_rf12_v1.json": ("rf12-reference-v1", "RF12 · первичные источники"),
     "defense_holdout.corpus.json": ("holdout6", "Holdout6 · первичные источники"),
+    "dependency12.corpus.json": ("dependency12", "Dependency12 · связанные задачи"),
     "review_holdout.corpus.json": ("review-holdout6", "Blackboard · первичные источники"),
 }
 
@@ -472,8 +473,11 @@ def make_server(settings, runs_root, port=8000):
                 if dataset not in DATASETS:
                     raise ValueError("Unknown dataset")
                 tasks = load_tasks(dataset, ids)
+                if data.get("extended_budget") is True:
+                    from .planner import extended_settings
+                    selected = extended_settings(selected)
                 modes, repeats = data.get("modes", ["workflow", "single", "mas", "coordinated"]), data.get("repeats", 3)
-                if type(repeats) is not int or not 1 <= repeats <= 5 or not isinstance(modes, list) or not modes or set(modes) - {"workflow", "single", "mas", "coordinated"} or len(set(modes)) != len(modes):
+                if type(repeats) is not int or not 1 <= repeats <= 5 or not isinstance(modes, list) or not modes or set(modes) - {"workflow", "single", "mas", "coordinated", "coordinated/planner", "coordinated/planner-no-dependencies"} or len(set(modes)) != len(modes):
                     raise ValueError("Выберите режимы и 1–5 повторов")
                 variant = data.get("ablation")
                 if variant and (not isinstance(variant, str) or len(modes) != 1 or variant not in MAS_ABLATIONS.get(modes[0], ())):
@@ -516,7 +520,7 @@ def make_server(settings, runs_root, port=8000):
             if self.path == "/api/prepare":
                 selected = profile(data)
                 dataset = data.get("dataset", "rf12")
-                if dataset not in DATASETS or dataset in {"holdout", "review"}:
+                if dataset not in DATASETS or dataset in {"holdout", "review", "dependency"}:
                     raise ValueError("Unknown dataset")
                 load_tasks(dataset, data.get("ids"))
                 destination = ROOT / "corpora" / (dataset + "-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + ".json")

@@ -20,7 +20,7 @@ import uuid
 from finmas_config import ConfigError, Settings
 from .net import NetworkPolicyError, classify_network_error, open_url
 
-HTTP_CONCURRENCY = 8
+HTTP_CONCURRENCY = 12
 HTTP_SEMAPHORE = threading.BoundedSemaphore(HTTP_CONCURRENCY)
 
 

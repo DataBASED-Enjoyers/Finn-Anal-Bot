@@ -56,6 +56,8 @@ class ScopedTools:
 
 
 class Coordinator:
+    fact_key_limit = 6
+
     def __init__(self, client, tools, user, as_of, language, ablation=None, comparisons=None):
         self.client, self.tools, self.user = client, tools, user
         self.as_of, self.language, self.ablation = as_of, language, ablation
@@ -105,7 +107,7 @@ class Coordinator:
         self.task_aliases[value] = normalized
         return normalized
 
-    def register(self, args, all_ids, capacity):
+    def register(self, args, all_ids, capacity, *, emit=True):
         if self.ablation == "no-delegation":
             raise ValueError("Delegation is disabled for this run")
         if not isinstance(args, dict):
@@ -121,8 +123,8 @@ class Coordinator:
         if not isinstance(goal, str) or not 1 <= len(goal) <= 1400 or not isinstance(reason, str) or not 1 <= len(reason) <= 600:
             raise ValueError("A bounded goal and concrete reason are required")
         owns, dependencies = args.get("owns"), args.get("depends_on", [])
-        if not isinstance(owns, list) or not 1 <= len(owns) <= 6 or not all(isinstance(k, str) and 1 <= len(k) <= 160 for k in owns):
-            raise ValueError("owns must contain 1..6 stable fact keys")
+        if not isinstance(owns, list) or not 1 <= len(owns) <= self.fact_key_limit or not all(isinstance(k, str) and 1 <= len(k) <= 160 for k in owns):
+            raise ValueError(f"owns must contain 1..{self.fact_key_limit} stable fact keys")
         owns = list(dict.fromkeys(k.strip().casefold() for k in owns))
         if not all(owns):
             raise ValueError("Empty fact key")
@@ -154,12 +156,22 @@ class Coordinator:
         self.jobs[identifier] = job
         if template != "verification":
             self.owners.update({k: identifier for k in owns})
-        self.client.journal.event("task_assigned", actor="coordinator", assignment=job.copy())
+        if emit:
+            self.client.journal.event("task_assigned", actor="coordinator", assignment=job.copy())
         return job
 
     def worker(self, job):
         with trace_span(assignment_id=job["task_id"]):
             return self._worker(job)
+
+    def worker_sources(self, job, dependencies):
+        return self.tools.evidence()
+
+    def worker_market(self):
+        return market_results(self.tools)
+
+    def scoped_tools(self, job, dependencies):
+        return ScopedTools(self.tools, job["role"], job["allowed_tools"])
 
     def _worker(self, job):
         from .pipeline import agent, user_message
@@ -176,8 +188,10 @@ class Coordinator:
                      "research_question": self.user,
                      "dependency_results": [self.job_result(p) for p in dependencies],
                      "known_sources": [{k: s.get(k) for k in ["id", "title", "retrieval_level"]}
-                                       for s in self.tools.evidence()]}
-            if market := market_results(self.tools):
+                                       for s in self.worker_sources(job, dependencies)]}
+            if job.get("input_keys"):
+                extra["input_keys"] = job["input_keys"]
+            if market := self.worker_market():
                 extra["market_evidence"] = model_market_context(market)
             if self.ablation == "no-messages":
                 for p in extra["dependency_results"]:
@@ -187,7 +201,7 @@ class Coordinator:
             if job["template"] == "writer":
                 instruction += "\n" + self.catalog.report_instruction
             schemas = [s for s in SCHEMAS if s["function"]["name"] in job["allowed_tools"]]
-            scoped = ScopedTools(self.tools, job["role"], job["allowed_tools"])
+            scoped = self.scoped_tools(job, dependencies)
             report = agent(self.client, scoped,
                            user_message(job["goal"], self.as_of, self.language), actor,
                            instruction, job["max_calls"], extra=extra, schemas=schemas, finish_memo=True,
@@ -302,6 +316,9 @@ class Coordinator:
                 pending[job["task_id"]] = (call, job)
             except (TypeError, ValueError) as error:
                 results[call["id"]] = self.reject(call, error)
+        return self.execute_pending(calls, results, pending, public)
+
+    def execute_pending(self, calls, results, pending, public):
         # Topological waves. Independent tasks in a wave run concurrently.
         # A cycle or rejected predecessor becomes an explicit error, never a wait.
         while pending or public:
@@ -388,6 +405,9 @@ class Coordinator:
                 messages.extend(self.dispatch(message["tool_calls"]))
             elif (message.get("content") or "").strip():
                 break
+        return self.synthesize()
+
+    def synthesize(self):
         if self.comparisons is not None:
             self.comparisons.resolve(self.jobs)
         self.writer_context = self.context()
